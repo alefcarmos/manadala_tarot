@@ -1,0 +1,1 @@
+# manadala_tarot
