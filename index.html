@@ -1266,23 +1266,23 @@
       // 2. Régua de Graus Astrológicos (a cada 2.5 graus no anel externo)
       for (let deg = 0; deg < 360; deg += 2.5) {
         const rad = (deg - 90) * (Math.PI / 180);
-        const isMajor = deg % 30 === 0;
+        const isCusp = (deg - 15) % 30 === 0;
         const isTen = deg % 10 === 0;
         const rOuter = 545;
-        const rInner = isMajor ? 492 : (isTen ? 535 : 539);
+        const rInner = isCusp ? 492 : (isTen ? 535 : 539);
 
         const tick = document.createElementNS(svgNS, 'line');
         tick.setAttribute('x1', (cx + rInner * Math.cos(rad)).toFixed(1));
         tick.setAttribute('y1', (cy + rInner * Math.sin(rad)).toFixed(1));
         tick.setAttribute('x2', (cx + rOuter * Math.cos(rad)).toFixed(1));
         tick.setAttribute('y2', (cy + rOuter * Math.sin(rad)).toFixed(1));
-        tick.setAttribute('stroke', isMajor ? 'rgba(212, 175, 55, 0.65)' : 'rgba(212, 175, 55, 0.24)');
-        tick.setAttribute('stroke-width', isMajor ? '1.4' : '0.65');
+        tick.setAttribute('stroke', isCusp ? 'rgba(212, 175, 55, 0.75)' : 'rgba(212, 175, 55, 0.24)');
+        tick.setAttribute('stroke-width', isCusp ? '1.5' : '0.65');
         ticksGroup.appendChild(tick);
       }
 
-      // 3. Anel Zodiacal, Setores Sutis por Elemento, Cúspides e Numeração Romana
-      const cardinalTags = { 0: 'MC • I', 3: 'IV', 6: 'VII', 9: 'X' };
+      // 3. Anel Zodiacal, Setores Sutis por Elemento, Cúspides Alinhadas e Numeração Romana
+      const cardinalTags = { 0: 'I', 3: 'IV', 6: 'VII', 9: 'X' };
 
       for (let i = 0; i < 12; i++) {
         const sign = ZODIAC_SIGNS[i];
@@ -1309,16 +1309,16 @@
         sectorPath.setAttribute('fill', `rgba(${sign.rgb}, 0.08)`);
         zodiacGroup.appendChild(sectorPath);
 
-        // Divisória radial discreta apenas no anel interno (r=256 até r=286)
+        // Divisória radial perfeitamente alinhada entre as casas (do anel interno r=256 até o anel zodiacal r=492)
         const isCardinal = (i % 3 === 0);
-        const innerSpoke = document.createElementNS(svgNS, 'line');
-        innerSpoke.setAttribute('x1', (cx + 256 * Math.cos(cuspRad)).toFixed(1));
-        innerSpoke.setAttribute('y1', (cy + 256 * Math.sin(cuspRad)).toFixed(1));
-        innerSpoke.setAttribute('x2', (cx + 286 * Math.cos(cuspRad)).toFixed(1));
-        innerSpoke.setAttribute('y2', (cy + 286 * Math.sin(cuspRad)).toFixed(1));
-        innerSpoke.setAttribute('stroke', isCardinal ? 'rgba(212, 175, 55, 0.55)' : 'rgba(212, 175, 55, 0.25)');
-        innerSpoke.setAttribute('stroke-width', isCardinal ? '1.3' : '0.9');
-        spokesGroup.appendChild(innerSpoke);
+        const spoke = document.createElementNS(svgNS, 'line');
+        spoke.setAttribute('x1', (cx + 256 * Math.cos(cuspRad)).toFixed(1));
+        spoke.setAttribute('y1', (cy + 256 * Math.sin(cuspRad)).toFixed(1));
+        spoke.setAttribute('x2', (cx + 492 * Math.cos(cuspRad)).toFixed(1));
+        spoke.setAttribute('y2', (cy + 492 * Math.sin(cuspRad)).toFixed(1));
+        spoke.setAttribute('stroke', isCardinal ? 'rgba(212, 175, 55, 0.42)' : 'rgba(212, 175, 55, 0.22)');
+        spoke.setAttribute('stroke-width', isCardinal ? '1.3' : '0.9');
+        spokesGroup.appendChild(spoke);
 
         // Ponto dourado na interseção da cúspide com o anel interno
         const dot = document.createElementNS(svgNS, 'circle');
