@@ -23,9 +23,9 @@
   <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=Inter:wght@300;400;500;600;700&display=swap" rel="stylesheet">
   <!-- SheetJS (xlsx) para importação e exportação real de planilhas Excel -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
-  <!-- html2canvas para exportar a Roda da Mandala como imagem PNG -->
+  <!-- html2canvas para capturar a Roda da Mandala para exportação -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-  <!-- jsPDF para exportar a página de preenchimento diretamente em PDF -->
+  <!-- jsPDF para exportar a página de preenchimento e a Roda da Mandala em PDF -->
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <!-- Lucide Icons -->
   <script src="https://unpkg.com/lucide@latest"></script>
@@ -382,6 +382,10 @@
             <i data-lucide="compass" class="w-4 h-4"></i>
             <span>Roda da Mandala</span>
           </button>
+          <button id="btn-view-trigonos" onclick="switchView('trigonos')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-300 hover:text-white transition cursor-pointer">
+            <i data-lucide="layers-3" class="w-4 h-4"></i>
+            <span>Trígonos</span>
+          </button>
         </div>
 
         <button id="btn-download-table-pdf" onclick="downloadTablePDF()" class="px-3.5 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer" title="Baixar a página de preenchimento em PDF">
@@ -448,9 +452,9 @@
               <i data-lucide="image-down" class="w-3.5 h-3.5"></i>
               <span>Baixar Imagem (PNG)</span>
             </button>
-            <button onclick="window.print()" class="no-print px-3.5 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/40 text-gold-200 font-medium flex items-center gap-1.5 transition cursor-pointer">
-              <i data-lucide="printer" class="w-3.5 h-3.5"></i>
-              <span>Imprimir / PDF</span>
+            <button onclick="downloadMandalaPDF()" class="no-print px-3.5 py-1.5 rounded-lg bg-gold-500/20 hover:bg-gold-500/30 border border-gold-400/40 text-gold-200 font-medium flex items-center gap-1.5 transition cursor-pointer">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i>
+              <span>Baixar PDF</span>
             </button>
           </div>
         </div>
@@ -553,6 +557,71 @@
           <i data-lucide="mouse-pointer-click" class="w-3.5 h-3.5 text-gold-400"></i>
           <span>Clique em qualquer casa na roda para editar suas cartas ou adicionar anotações rapidamente.</span>
         </p>
+      </div>
+    </section>
+
+    <!-- Seção 3C: Explicação dos Trígonos -->
+    <section id="view-trigonos" class="hidden space-y-4">
+      <div class="rounded-2xl border border-gold-500/25 bg-midnight-950/90 p-5 sm:p-6 text-center">
+        <span class="text-xs uppercase tracking-widest text-gold-400 font-semibold">Guia dos elementos</span>
+        <h2 class="font-serif text-2xl font-bold text-white mt-1">Os quatro trígonos da Mandala</h2>
+        <p class="text-sm text-slate-300 mt-2 max-w-3xl mx-auto">
+          Nesta Mandala, as casas são organizadas em quatro grupos de três. Cada trígono oferece uma perspectiva simbólica para interpretar temas relacionados; as cartas e o contexto da tiragem dão o sentido específico.
+        </p>
+      </div>
+
+      <div class="grid gap-4 sm:grid-cols-2">
+        <article class="rounded-2xl border border-orange-500/30 border-l-4 border-l-orange-500 bg-midnight-950/90 p-5">
+          <div class="flex items-center gap-2">
+            <span class="text-xl" aria-hidden="true">🔥</span>
+            <h3 class="font-serif text-xl font-bold text-orange-300">Fogo</h3>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-slate-300">Representa iniciativa, energia, criatividade e expansão. Ajuda a observar como a pessoa se afirma, busca prazer e encontra sentido ou propósito.</p>
+          <div id="trigono-houses-Fogo" class="mt-4 space-y-3 border-t border-white/10 pt-3"></div>
+          <div class="mt-4">
+            <label for="trigono-comment-Fogo" class="block text-xs font-medium text-orange-200 mb-1.5">Comentário sobre Fogo</label>
+            <textarea id="trigono-comment-Fogo" rows="3" oninput="updateTrigonoComment('Fogo', this.value)" placeholder="Escreva sua interpretação para este trígono..." class="w-full px-3 py-2 bg-midnight-950/90 border border-orange-500/20 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-orange-400 transition resize-y"></textarea>
+          </div>
+        </article>
+
+        <article class="rounded-2xl border border-emerald-500/30 border-l-4 border-l-emerald-500 bg-midnight-950/90 p-5">
+          <div class="flex items-center gap-2">
+            <span class="text-xl" aria-hidden="true">🌿</span>
+            <h3 class="font-serif text-xl font-bold text-emerald-300">Terra</h3>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-slate-300">Fala de recursos, segurança, organização e realização prática. Reúne temas ligados ao dinheiro, à rotina de trabalho e ao reconhecimento dos resultados.</p>
+          <div id="trigono-houses-Terra" class="mt-4 space-y-3 border-t border-white/10 pt-3"></div>
+          <div class="mt-4">
+            <label for="trigono-comment-Terra" class="block text-xs font-medium text-emerald-200 mb-1.5">Comentário sobre Terra</label>
+            <textarea id="trigono-comment-Terra" rows="3" oninput="updateTrigonoComment('Terra', this.value)" placeholder="Escreva sua interpretação para este trígono..." class="w-full px-3 py-2 bg-midnight-950/90 border border-emerald-500/20 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-emerald-400 transition resize-y"></textarea>
+          </div>
+        </article>
+
+        <article class="rounded-2xl border border-sky-500/30 border-l-4 border-l-sky-500 bg-midnight-950/90 p-5">
+          <div class="flex items-center gap-2">
+            <span class="text-xl" aria-hidden="true">💨</span>
+            <h3 class="font-serif text-xl font-bold text-sky-300">Ar</h3>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-slate-300">Simboliza ideias, comunicação, curiosidade e trocas. Ajuda a refletir sobre o cotidiano, os relacionamentos e os vínculos com amizades e grupos.</p>
+          <div id="trigono-houses-Ar" class="mt-4 space-y-3 border-t border-white/10 pt-3"></div>
+          <div class="mt-4">
+            <label for="trigono-comment-Ar" class="block text-xs font-medium text-sky-200 mb-1.5">Comentário sobre Ar</label>
+            <textarea id="trigono-comment-Ar" rows="3" oninput="updateTrigonoComment('Ar', this.value)" placeholder="Escreva sua interpretação para este trígono..." class="w-full px-3 py-2 bg-midnight-950/90 border border-sky-500/20 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-sky-400 transition resize-y"></textarea>
+          </div>
+        </article>
+
+        <article class="rounded-2xl border border-indigo-500/30 border-l-4 border-l-indigo-500 bg-midnight-950/90 p-5">
+          <div class="flex items-center gap-2">
+            <span class="text-xl" aria-hidden="true">💧</span>
+            <h3 class="font-serif text-xl font-bold text-indigo-300">Água</h3>
+          </div>
+          <p class="mt-3 text-sm leading-relaxed text-slate-300">Refere-se às emoções, à intimidade e à vida interior. Agrupa as raízes e o lar, os processos de transformação e os medos e esperanças.</p>
+          <div id="trigono-houses-Água" class="mt-4 space-y-3 border-t border-white/10 pt-3"></div>
+          <div class="mt-4">
+            <label for="trigono-comment-Água" class="block text-xs font-medium text-indigo-200 mb-1.5">Comentário sobre Água</label>
+            <textarea id="trigono-comment-Água" rows="3" oninput="updateTrigonoComment('Água', this.value)" placeholder="Escreva sua interpretação para este trígono..." class="w-full px-3 py-2 bg-midnight-950/90 border border-indigo-500/20 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-indigo-400 transition resize-y"></textarea>
+          </div>
+        </article>
       </div>
     </section>
 
@@ -679,7 +748,7 @@
     const ACTIVE_DRAFT_KEY = 'mandalas_astrologicas_active_v1';
 
     let currentReading = createBlankReading();
-    let currentView = 'table'; // 'table' | 'wheel'
+    let currentView = 'table'; // 'table' | 'wheel' | 'trigonos'
     let activeTrigonoFilter = 'TODOS';
     let expandedNotes = {}; // { [houseId]: boolean }
     let ignoreDuplicates = false;
@@ -699,6 +768,7 @@
         data: dateStr,
         hora: timeStr,
         updatedAt: now.toISOString(),
+        comentariosPorTrigono: { Fogo: '', Terra: '', Ar: '', Água: '' },
         casas: HOUSES_CONFIG.map(h => ({
           id: h.id,
           arcanoMaior: '',
@@ -856,6 +926,7 @@
     function hasAnyContent(reading) {
       if (!reading) return false;
       if ((reading.consulente || '').trim().length > 0) return true;
+      if (Object.values(reading.comentariosPorTrigono || {}).some(comment => String(comment || '').trim())) return true;
       return (reading.casas || []).some(c =>
         (c.arcanoMaior || '').trim() !== '' ||
         (c.arcanoMenor || '').trim() !== '' ||
@@ -880,11 +951,12 @@
         const idx = list.findIndex(item => item.id === copy.id);
         const hasName = (copy.consulente || '').trim().length > 0;
         const filledCards = copy.casas.filter(c => c.arcanoMaior || c.arcanoMenor || c.lenormand || c.notas).length;
+        const hasTrigonoComments = Object.values(copy.comentariosPorTrigono || {}).some(comment => String(comment || '').trim());
 
         if (idx >= 0) {
           list[idx] = copy;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-        } else if (forceLibrary || hasName || filledCards > 0) {
+        } else if (forceLibrary || hasName || filledCards > 0 || hasTrigonoComments) {
           list.unshift(copy);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
         }
@@ -1558,32 +1630,96 @@
     // =========================================================================
 
     function switchView(view) {
+      const buttons = {
+        table: document.getElementById('btn-view-table'),
+        wheel: document.getElementById('btn-view-wheel'),
+        trigonos: document.getElementById('btn-view-trigonos')
+      };
+      const sections = {
+        table: document.getElementById('view-table'),
+        wheel: document.getElementById('view-wheel'),
+        trigonos: document.getElementById('view-trigonos')
+      };
+      if (!buttons[view]) return;
+
       currentView = view;
-      const btnTable = document.getElementById('btn-view-table');
-      const btnWheel = document.getElementById('btn-view-wheel');
       const btnDownloadTable = document.getElementById('btn-download-table-pdf');
-      const secTable = document.getElementById('view-table');
-      const secWheel = document.getElementById('view-wheel');
       const filters = document.getElementById('trigono-filters');
 
+      Object.entries(buttons).forEach(([name, button]) => {
+        button.className = name === view
+          ? 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 bg-gold-500 text-midnight-950 shadow transition cursor-pointer'
+          : 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-300 hover:text-white transition cursor-pointer';
+      });
+      Object.entries(sections).forEach(([name, section]) => {
+        section.classList.toggle('hidden', name !== view);
+      });
+
+      btnDownloadTable?.classList.toggle('hidden', view !== 'table');
+      filters.classList.toggle('hidden', view !== 'table');
+
       if (view === 'table') {
-        btnTable.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 bg-gold-500 text-midnight-950 shadow transition cursor-pointer';
-        btnWheel.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-300 hover:text-white transition cursor-pointer';
-        btnDownloadTable?.classList.remove('hidden');
-        secTable.classList.remove('hidden');
-        secWheel.classList.add('hidden');
-        filters.classList.remove('hidden');
         renderHousesTable();
-      } else {
-        btnWheel.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 bg-gold-500 text-midnight-950 shadow transition cursor-pointer';
-        btnTable.className = 'px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-300 hover:text-white transition cursor-pointer';
-        btnDownloadTable?.classList.add('hidden');
-        secWheel.classList.remove('hidden');
-        secTable.classList.add('hidden');
-        filters.classList.add('hidden');
+      } else if (view === 'wheel') {
         renderWheel();
+      } else if (view === 'trigonos') {
+        renderTrigonoDetails();
       }
       lucide.createIcons();
+    }
+
+    function renderTrigonoDetails() {
+      const trigonos = ['Fogo', 'Terra', 'Ar', 'Água'];
+      trigonos.forEach(trigono => {
+        const houseContainer = document.getElementById(`trigono-houses-${trigono}`);
+        const commentInput = document.getElementById(`trigono-comment-${trigono}`);
+        if (!houseContainer || !commentInput) return;
+
+        const houses = HOUSES_CONFIG.filter(config => config.trigono === trigono);
+        houseContainer.innerHTML = houses.map(config => {
+          const data = currentReading.casas.find(house => house.id === config.id) || {};
+          const notes = (data.notas || '').trim();
+          return `
+            <article class="rounded-xl bg-midnight-900/80 border border-white/10 p-3 sm:p-4">
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <strong class="rounded-md bg-white/10 px-2 py-1 text-sm text-white">${escapeHtml(config.casa)}</strong>
+                <span class="text-sm font-medium text-slate-300">${escapeHtml(config.tema)}</span>
+              </div>
+              <dl class="grid gap-2 mt-3" style="grid-template-columns: repeat(auto-fit, minmax(130px, 1fr))">
+                <div class="min-w-0 rounded-lg border border-white/5 bg-midnight-950/80 px-2.5 py-2">
+                  <dt class="text-[10px] uppercase tracking-wide text-slate-500">Arcano Maior</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-slate-100">${escapeHtml(data.arcanoMaior || '—')}</dd>
+                </div>
+                <div class="min-w-0 rounded-lg border border-white/5 bg-midnight-950/80 px-2.5 py-2">
+                  <dt class="text-[10px] uppercase tracking-wide text-slate-500">Arcano Menor</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-slate-100">${escapeHtml(data.arcanoMenor || '—')}</dd>
+                </div>
+                <div class="min-w-0 rounded-lg border border-white/5 bg-midnight-950/80 px-2.5 py-2">
+                  <dt class="text-[10px] uppercase tracking-wide text-slate-500">Le Normand</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-slate-100">${escapeHtml(data.lenormand || '—')}</dd>
+                </div>
+              </dl>
+              ${notes ? `<p class="mt-3 border-t border-white/10 pt-2 text-xs text-slate-300 whitespace-pre-wrap break-words"><strong class="text-slate-400">Notas da casa:</strong> ${escapeHtml(notes)}</p>` : ''}
+            </article>
+          `;
+        }).join('');
+
+        const comments = currentReading.comentariosPorTrigono || {};
+        commentInput.value = typeof comments[trigono] === 'string' ? comments[trigono] : '';
+      });
+    }
+
+    function updateTrigonoComment(trigono, value) {
+      if (!['Fogo', 'Terra', 'Ar', 'Água'].includes(trigono)) {
+        console.error(`Trígono inválido ao salvar comentário: ${trigono}`);
+        return;
+      }
+
+      if (!currentReading.comentariosPorTrigono || typeof currentReading.comentariosPorTrigono !== 'object' || Array.isArray(currentReading.comentariosPorTrigono)) {
+        currentReading.comentariosPorTrigono = {};
+      }
+      currentReading.comentariosPorTrigono[trigono] = value;
+      triggerAutoSave();
     }
 
     function setTrigonoFilter(filter) {
@@ -1624,6 +1760,7 @@
       if (nomeEl) nomeEl.value = currentReading.consulente || '';
       if (dataEl) dataEl.value = currentReading.data || '';
       if (horaEl) horaEl.value = currentReading.hora || '';
+      renderTrigonoDetails();
     }
 
     function saveCurrentReading(notify = false) {
@@ -1792,23 +1929,19 @@
     // 11. EXPORTAÇÃO DA RODA DA MANDALA EM IMAGEM PNG DE ALTA RESOLUÇÃO
     // =========================================================================
 
-    async function downloadMandalaImage() {
-      if (typeof html2canvas === 'undefined') {
-        showToast('Biblioteca de imagem ainda carregando, tente novamente.', 'warning');
-        return;
-      }
-
+    async function captureMandalaCanvas() {
       const previousView = currentView;
-      if (previousView !== 'wheel') {
-        renderWheel();
-        document.getElementById('view-wheel').classList.remove('hidden');
-      }
-
-      showToast('Gerando imagem PNG da Roda da Mandala...', 'info');
+      const wheelView = document.getElementById('view-wheel');
+      let cloneWrapper = null;
 
       try {
+        if (previousView !== 'wheel') {
+          renderWheel();
+          wheelView.classList.remove('hidden');
+        }
+
         const sourceCard = document.getElementById('mandala-export-card');
-        const cloneWrapper = document.createElement('div');
+        cloneWrapper = document.createElement('div');
         cloneWrapper.style.position = 'fixed';
         cloneWrapper.style.left = '-9999px';
         cloneWrapper.style.top = '0';
@@ -1873,15 +2006,30 @@
         cloneWrapper.appendChild(clone);
         document.body.appendChild(cloneWrapper);
 
-        const canvas = await html2canvas(clone, {
+        return await html2canvas(clone, {
           backgroundColor: '#070913',
           scale: 2,
           useCORS: true,
           logging: false
         });
+      } finally {
+        cloneWrapper?.remove();
+        if (previousView !== 'wheel') {
+          wheelView.classList.add('hidden');
+        }
+      }
+    }
 
-        document.body.removeChild(cloneWrapper);
+    async function downloadMandalaImage() {
+      if (typeof html2canvas === 'undefined') {
+        showToast('Biblioteca de imagem ainda carregando, tente novamente.', 'warning');
+        return;
+      }
 
+      showToast('Gerando imagem PNG da Roda da Mandala...', 'info');
+
+      try {
+        const canvas = await captureMandalaCanvas();
         const link = document.createElement('a');
         const safeName = (currentReading.consulente || 'Mandala').trim().replace(/\s+/g, '_');
         const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
@@ -1893,10 +2041,38 @@
       } catch (err) {
         console.error('Erro ao gerar imagem:', err);
         showToast('Não foi possível gerar a imagem PNG.', 'error');
-      } finally {
-        if (previousView !== 'wheel') {
-          document.getElementById('view-wheel').classList.add('hidden');
-        }
+      }
+    }
+
+    async function downloadMandalaPDF() {
+      if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Bibliotecas de exportação ainda carregando, tente novamente.', 'warning');
+        return;
+      }
+
+      showToast('Gerando PDF da Roda da Mandala...', 'info');
+
+      try {
+        const canvas = await captureMandalaCanvas();
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const imageRatio = canvas.width / canvas.height;
+        const imageWidth = Math.min(pageWidth - 16, (pageHeight - 16) * imageRatio);
+        const imageHeight = imageWidth / imageRatio;
+        const imageX = (pageWidth - imageWidth) / 2;
+        const imageY = (pageHeight - imageHeight) / 2;
+
+        doc.addImage(canvas.toDataURL('image/png'), 'PNG', imageX, imageY, imageWidth, imageHeight);
+
+        const safeName = (currentReading.consulente || 'Mandala').trim().replace(/\s+/g, '_');
+        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        doc.save(`Roda_Mandala_${safeName}_${dateTag}.pdf`);
+        showToast('PDF da Roda da Mandala baixado!', 'success');
+      } catch (err) {
+        console.error('Erro ao gerar PDF da roda:', err);
+        showToast('Não foi possível gerar o PDF da roda.', 'error');
       }
     }
 
