@@ -47,11 +47,13 @@ execução em um terminal separado. O computador e os dois bancos precisam estar
 ligados/acessíveis.
 
 A sincronização é unidirecional: o Neon atualiza registros com o mesmo ID e os
-que existirem somente no banco local são preservados. Exclusões não são
-propagadas em nenhuma direção. Se um registro for apagado localmente, mas ainda
-existir no Neon, ele será copiado novamente na próxima sincronização. Alterações
-feitas apenas no banco local não voltam para o Neon. O worker aceita somente um
-destino local (`localhost`/loopback).
+que existirem somente no banco local são preservados. Após cada versão de uma
+tiragem ser copiada com sucesso, o Neon mantém essa versão por 30 dias e depois
+remove a tiragem e suas casas do banco remoto; alterações posteriores reiniciam
+o prazo quando forem sincronizadas. A cópia local não é apagada. Uma exclusão
+feita apenas no banco local não volta para o Neon, e alterações feitas apenas no
+banco local não são enviadas ao Neon. O worker aceita somente um destino local
+(`localhost`/loopback).
 
 ## Executar a aplicação fora do Docker
 

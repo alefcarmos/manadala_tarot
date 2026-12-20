@@ -126,6 +126,16 @@ async function ensureLocalSchema() {
   `);
 }
 
+async function ensureNeonRetentionSchema() {
+  await sourcePool.query(`
+    CREATE TABLE IF NOT EXISTS local_sync_retention (
+      reading_id TEXT PRIMARY KEY,
+      source_updated_at TIMESTAMPTZ NOT NULL,
+      synced_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
+    )
+  `);
+}
+
 async function readNeonSnapshot() {
   const client = await sourcePool.connect();
   try {
@@ -243,6 +253,63 @@ async function applySnapshot(snapshot) {
   }
 }
 
+async function markSyncedVersions(snapshot) {
+  if (snapshot.readings.length === 0) return 0;
+
+  const result = await sourcePool.query(`
+    INSERT INTO local_sync_retention (reading_id, source_updated_at, synced_at)
+    SELECT synced.id, synced.updated_at, NOW()
+    FROM jsonb_to_recordset($1::jsonb) AS synced(
+      id TEXT,
+      updated_at TIMESTAMPTZ
+    )
+    JOIN readings AS source ON source.id = synced.id
+      AND source.updated_at = synced.updated_at
+    ON CONFLICT (reading_id) DO UPDATE
+    SET source_updated_at = EXCLUDED.source_updated_at,
+        synced_at = EXCLUDED.synced_at
+    WHERE local_sync_retention.source_updated_at
+      IS DISTINCT FROM EXCLUDED.source_updated_at
+  `, [JSON.stringify(snapshot.readings)]);
+  return result.rowCount;
+}
+
+async function deleteExpiredNeonReadings() {
+  const client = await sourcePool.connect();
+  try {
+    await client.query('BEGIN ISOLATION LEVEL SERIALIZABLE');
+    await client.query(`
+      DELETE FROM reading_houses AS house
+      USING readings AS reading
+      JOIN local_sync_retention AS retention
+        ON retention.reading_id = reading.id
+       AND retention.source_updated_at = reading.updated_at
+      WHERE house.reading_id = reading.id
+        AND retention.synced_at <= NOW() - INTERVAL '30 days'
+    `);
+    const deleted = await client.query(`
+      DELETE FROM readings AS reading
+      USING local_sync_retention AS retention
+      WHERE retention.reading_id = reading.id
+        AND retention.source_updated_at = reading.updated_at
+        AND retention.synced_at <= NOW() - INTERVAL '30 days'
+    `);
+    await client.query(`
+      DELETE FROM local_sync_retention AS retention
+      WHERE NOT EXISTS (
+        SELECT 1 FROM readings AS reading WHERE reading.id = retention.reading_id
+      )
+    `);
+    await client.query('COMMIT');
+    return deleted.rowCount;
+  } catch (error) {
+    await client.query('ROLLBACK');
+    throw error;
+  } finally {
+    client.release();
+  }
+}
+
 let syncing = false;
 let stopping = false;
 
@@ -252,9 +319,13 @@ async function syncOnce() {
   try {
     const snapshot = await readNeonSnapshot();
     await applySnapshot(snapshot);
+    const newlySyncedVersions = await markSyncedVersions(snapshot);
+    const deletedReadings = await deleteExpiredNeonReadings();
     console.log(
       `[${new Date().toISOString()}] Synced ${snapshot.readings.length} readings, ` +
-      `${snapshot.houses.length} houses, and ${snapshot.states.length} state records.`
+      `${snapshot.houses.length} houses, and ${snapshot.states.length} state records; ` +
+      `marked ${newlySyncedVersions} reading versions as locally synced and deleted ` +
+      `${deletedReadings} Neon readings past the 30-day retention period.`
     );
     return true;
   } catch (error) {
@@ -277,6 +348,7 @@ let timer;
 
 async function start() {
   await ensureLocalSchema();
+  await ensureNeonRetentionSchema();
   console.log(`Starting Neon-to-local sync every ${intervalMs / 1000} seconds.`);
   timer = setInterval(syncOnce, intervalMs);
   await syncOnce();
@@ -284,6 +356,7 @@ async function start() {
 
 async function runOnce() {
   await ensureLocalSchema();
+  await ensureNeonRetentionSchema();
   const succeeded = await syncOnce();
   await stop();
   if (!succeeded) process.exitCode = 1;
