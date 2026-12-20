@@ -2,8 +2,19 @@
 <html lang="pt-BR" class="dark">
 <head>
   <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
   <title>Mandala Astrológica • Tarot & Baralho Cigano</title>
+
+  <!-- Configuração de App Mobile (PWA / Tela Cheia no Android e iPhone) -->
+  <meta name="theme-color" content="#070913" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Mandala Tarot" />
+  <link id="app-icon-link" rel="icon" type="image/png" />
+  <link id="apple-touch-icon-link" rel="apple-touch-icon" />
+  <link id="pwa-manifest-link" rel="manifest" />
+
   <!-- Tailwind CSS -->
   <script src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Cinzel (Místico/Títulos) & Inter (Leitura/Formulários) -->
@@ -20,6 +31,69 @@
   <script src="https://unpkg.com/lucide@latest"></script>
 
   <script>
+    // Gera automaticamente o ícone místico dourado e o Manifesto PWA para instalação no celular
+    (function setupMobileAppPWA() {
+      try {
+        const canvas = document.createElement('canvas');
+        canvas.width = 512;
+        canvas.height = 512;
+        const ctx = canvas.getContext('2d');
+
+        // Fundo azul-noite profundo
+        const bgGrad = ctx.createRadialGradient(256, 256, 20, 256, 256, 256);
+        bgGrad.addColorStop(0, '#192040');
+        bgGrad.addColorStop(1, '#070913');
+        ctx.fillStyle = bgGrad;
+        ctx.fillRect(0, 0, 512, 512);
+
+        // Anéis dourados da mandala
+        ctx.strokeStyle = '#d4af37';
+        ctx.lineWidth = 12;
+        ctx.beginPath();
+        ctx.arc(256, 256, 205, 0, Math.PI * 2);
+        ctx.stroke();
+
+        ctx.strokeStyle = 'rgba(245, 223, 153, 0.5)';
+        ctx.lineWidth = 4;
+        ctx.beginPath();
+        ctx.arc(256, 256, 155, 0, Math.PI * 2);
+        ctx.stroke();
+
+        // Estrela de 8 pontas central
+        ctx.fillStyle = '#f5df99';
+        ctx.beginPath();
+        for (let i = 0; i < 16; i++) {
+          const r = i % 2 === 0 ? 115 : 42;
+          const a = (i * Math.PI) / 8 - Math.PI / 2;
+          const x = 256 + r * Math.cos(a);
+          const y = 256 + r * Math.sin(a);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.closePath();
+        ctx.fill();
+
+        const iconUrl = canvas.toDataURL('image/png');
+        document.getElementById('app-icon-link').href = iconUrl;
+        document.getElementById('apple-touch-icon-link').href = iconUrl;
+
+        const manifest = {
+          name: 'Mandala Astrológica • Tarot & Cigano',
+          short_name: 'Mandala Tarot',
+          description: 'Sistema de preenchimento e mapa astrológico de Tarot e Baralho Cigano',
+          start_url: '.',
+          display: 'standalone',
+          background_color: '#070913',
+          theme_color: '#070913',
+          icons: [
+            { src: iconUrl, sizes: '512x512', type: 'image/png', purpose: 'any maskable' }
+          ]
+        };
+        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/manifest+json' });
+        document.getElementById('pwa-manifest-link').href = URL.createObjectURL(blob);
+      } catch (e) {}
+    })();
+
     tailwind.config = {
       darkMode: 'class',
       theme: {
@@ -389,30 +463,36 @@
               <defs>
                 <!-- Fundo Cósmico Profundo -->
                 <radialGradient id="cosmicBg" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#191e42" />
-                  <stop offset="48%" stop-color="#0e132b" />
-                  <stop offset="82%" stop-color="#080b1a" />
-                  <stop offset="100%" stop-color="#050711" />
+                  <stop offset="0%" stop-color="#1b224a" />
+                  <stop offset="35%" stop-color="#101633" />
+                  <stop offset="72%" stop-color="#090d1f" />
+                  <stop offset="100%" stop-color="#050712" />
+                </radialGradient>
+
+                <!-- Faixa do Anel Zodiacal -->
+                <radialGradient id="zodiacBandBg" cx="50%" cy="50%" r="50%">
+                  <stop offset="85%" stop-color="#0b1026" stop-opacity="0.7" />
+                  <stop offset="100%" stop-color="#161d42" stop-opacity="0.95" />
                 </radialGradient>
 
                 <!-- Brilho Solar/Lunar Central -->
                 <radialGradient id="centerGlow" cx="50%" cy="50%" r="50%">
-                  <stop offset="0%" stop-color="#f5df99" stop-opacity="0.32" />
-                  <stop offset="45%" stop-color="#d4af37" stop-opacity="0.14" />
-                  <stop offset="75%" stop-color="#6366f1" stop-opacity="0.06" />
+                  <stop offset="0%" stop-color="#f5df99" stop-opacity="0.42" />
+                  <stop offset="42%" stop-color="#d4af37" stop-opacity="0.18" />
+                  <stop offset="75%" stop-color="#6366f1" stop-opacity="0.08" />
                   <stop offset="100%" stop-color="#0d1124" stop-opacity="0" />
                 </radialGradient>
 
                 <!-- Gradiente Dourado Metálico para Anéis -->
                 <linearGradient id="goldRing" x1="0%" y1="0%" x2="100%" y2="100%">
-                  <stop offset="0%" stop-color="#f5df99" stop-opacity="0.75" />
-                  <stop offset="50%" stop-color="#d4af37" stop-opacity="0.45" />
-                  <stop offset="100%" stop-color="#aa8822" stop-opacity="0.75" />
+                  <stop offset="0%" stop-color="#f5df99" stop-opacity="0.85" />
+                  <stop offset="50%" stop-color="#d4af37" stop-opacity="0.55" />
+                  <stop offset="100%" stop-color="#aa8822" stop-opacity="0.85" />
                 </linearGradient>
 
                 <!-- Filtro de Brilho Suave Estelar -->
                 <filter id="starGlow" x="-30%" y="-30%" width="160%" height="160%">
-                  <feGaussianBlur stdDeviation="1.8" result="blur" />
+                  <feGaussianBlur stdDeviation="1.6" result="blur" />
                   <feMerge>
                     <feMergeNode in="blur" />
                     <feMergeNode in="SourceGraphic" />
@@ -421,25 +501,29 @@
 
                 <!-- Máscara Circular do Mapa -->
                 <clipPath id="wheelClip">
-                  <circle cx="560" cy="560" r="552" />
+                  <circle cx="560" cy="560" r="554" />
                 </clipPath>
               </defs>
 
               <!-- Base Circular Cósmica -->
               <g clip-path="url(#wheelClip)">
-                <circle cx="560" cy="560" r="552" fill="url(#cosmicBg)" />
+                <circle cx="560" cy="560" r="554" fill="url(#cosmicBg)" />
 
                 <!-- Nebulosas Sutis em Índigo e Âmbar -->
-                <ellipse cx="370" cy="330" rx="250" ry="160" transform="rotate(-25 370 330)" fill="rgba(99, 102, 241, 0.06)" />
-                <ellipse cx="760" cy="770" rx="270" ry="170" transform="rotate(-25 760 770)" fill="rgba(212, 175, 55, 0.05)" />
+                <ellipse cx="360" cy="320" rx="260" ry="165" transform="rotate(-25 360 320)" fill="rgba(99, 102, 241, 0.07)" />
+                <ellipse cx="770" cy="780" rx="280" ry="175" transform="rotate(-25 770 780)" fill="rgba(212, 175, 55, 0.06)" />
 
                 <!-- Camada de Estrelas e Constelações (Gerada via JS) -->
                 <g id="wheel-stars" filter="url(#starGlow)"></g>
 
-                <!-- Anel Zodiacal Externo (Faixa dos 12 Signos) -->
-                <circle cx="560" cy="560" r="548" fill="none" stroke="url(#goldRing)" stroke-width="2" />
-                <circle cx="560" cy="560" r="535" fill="rgba(13, 17, 36, 0.55)" stroke="rgba(212, 175, 55, 0.35)" stroke-width="1" />
-                <circle cx="560" cy="560" r="490" fill="none" stroke="url(#goldRing)" stroke-width="1.5" />
+                <!-- Moldura Externa Ornamental -->
+                <circle cx="560" cy="560" r="552" fill="none" stroke="url(#goldRing)" stroke-width="2.5" />
+                <circle cx="560" cy="560" r="545" fill="none" stroke="rgba(212, 175, 55, 0.35)" stroke-width="0.9" />
+
+                <!-- Anel Zodiacal Externo (Faixa dos 12 Signos: r=492 até r=545) -->
+                <circle cx="560" cy="560" r="534" fill="none" stroke="rgba(212, 175, 55, 0.3)" stroke-width="0.8" />
+                <circle cx="560" cy="560" r="492" fill="none" stroke="url(#goldRing)" stroke-width="1.8" />
+                <circle cx="560" cy="560" r="486" fill="none" stroke="rgba(212, 175, 55, 0.25)" stroke-width="0.8" />
 
                 <!-- Régua de Graus Astrológicos (360° divididos em marcas de 5° e 10°) -->
                 <g id="wheel-degree-ticks"></g>
@@ -447,19 +531,17 @@
                 <!-- Signos do Zodíaco e Glifos nos 12 Setores -->
                 <g id="wheel-zodiac-ring"></g>
 
-                <!-- Anéis Intermediários das Casas -->
-                <circle cx="560" cy="560" r="395" fill="none" stroke="rgba(212, 175, 55, 0.16)" stroke-width="1" stroke-dasharray="4 6" />
-                <circle cx="560" cy="560" r="295" fill="none" stroke="rgba(148, 163, 184, 0.12)" stroke-width="1" />
+                <!-- Anéis Orbitais das Casas (Coesos com o raio dos cards) -->
+                <circle cx="560" cy="560" r="384" fill="none" stroke="rgba(212, 175, 55, 0.14)" stroke-width="1" stroke-dasharray="3 5" />
+                <circle cx="560" cy="560" r="286" fill="none" stroke="rgba(212, 175, 55, 0.24)" stroke-width="1.1" />
+                <circle cx="560" cy="560" r="256" fill="rgba(10, 14, 32, 0.45)" stroke="rgba(212, 175, 55, 0.2)" stroke-width="0.9" />
 
-                <!-- Geometria Sagrada Astrológica (Trígonos dos Elementos e Estrela de 12 Pontas) -->
-                <g id="wheel-sacred-geometry" opacity="0.55"></g>
-
-                <!-- Cúspides das 12 Casas Radiando do Centro -->
+                <!-- Cúspides das 12 Casas + Numeração Romana no Anel Interno -->
                 <g id="wheel-spokes"></g>
 
                 <!-- Aura Solar/Lunar Central (Casa 0) -->
-                <circle cx="560" cy="560" r="195" fill="url(#centerGlow)" />
-                <circle cx="560" cy="560" r="142" fill="none" stroke="url(#goldRing)" stroke-width="1.5" stroke-dasharray="3 3" />
+                <circle cx="560" cy="560" r="215" fill="url(#centerGlow)" />
+                <circle cx="560" cy="560" r="146" fill="none" stroke="url(#goldRing)" stroke-width="1.5" stroke-dasharray="4 3" />
               </g>
             </svg>
 
@@ -1126,45 +1208,42 @@
     // =========================================================================
 
     const ZODIAC_SIGNS = [
-      { id: 1,  symbol: '♈', name: 'ÁRIES',       element: 'Fogo',  color: '#fb923c' },
-      { id: 2,  symbol: '♉', name: 'TOURO',       element: 'Terra', color: '#34d399' },
-      { id: 3,  symbol: '♊', name: 'GÊMEOS',      element: 'Ar',    color: '#38bdf8' },
-      { id: 4,  symbol: '♋', name: 'CÂNCER',      element: 'Água',  color: '#818cf8' },
-      { id: 5,  symbol: '♌', name: 'LEÃO',        element: 'Fogo',  color: '#fb923c' },
-      { id: 6,  symbol: '♍', name: 'VIRGEM',      element: 'Terra', color: '#34d399' },
-      { id: 7,  symbol: '♎', name: 'LIBRA',       element: 'Ar',    color: '#38bdf8' },
-      { id: 8,  symbol: '♏', name: 'ESCORPIÃO',   element: 'Água',  color: '#818cf8' },
-      { id: 9,  symbol: '♐', name: 'SAGITÁRIO',   element: 'Fogo',  color: '#fb923c' },
-      { id: 10, symbol: '♑', name: 'CAPRICÓRNIO', element: 'Terra', color: '#34d399' },
-      { id: 11, symbol: '♒', name: 'AQUÁRIO',     element: 'Ar',    color: '#38bdf8' },
-      { id: 12, symbol: '♓', name: 'PEIXES',      element: 'Água',  color: '#818cf8' }
+      { id: 1,  symbol: '♈', name: 'ÁRIES',       element: 'Fogo',  color: '#fb923c', rgb: '251, 146, 60' },
+      { id: 2,  symbol: '♉', name: 'TOURO',       element: 'Terra', color: '#34d399', rgb: '52, 211, 153' },
+      { id: 3,  symbol: '♊', name: 'GÊMEOS',      element: 'Ar',    color: '#38bdf8', rgb: '56, 189, 248' },
+      { id: 4,  symbol: '♋', name: 'CÂNCER',      element: 'Água',  color: '#818cf8', rgb: '129, 140, 248' },
+      { id: 5,  symbol: '♌', name: 'LEÃO',        element: 'Fogo',  color: '#fb923c', rgb: '251, 146, 60' },
+      { id: 6,  symbol: '♍', name: 'VIRGEM',      element: 'Terra', color: '#34d399', rgb: '52, 211, 153' },
+      { id: 7,  symbol: '♎', name: 'LIBRA',       element: 'Ar',    color: '#38bdf8', rgb: '56, 189, 248' },
+      { id: 8,  symbol: '♏', name: 'ESCORPIÃO',   element: 'Água',  color: '#818cf8', rgb: '129, 140, 248' },
+      { id: 9,  symbol: '♐', name: 'SAGITÁRIO',   element: 'Fogo',  color: '#fb923c', rgb: '251, 146, 60' },
+      { id: 10, symbol: '♑', name: 'CAPRICÓRNIO', element: 'Terra', color: '#34d399', rgb: '52, 211, 153' },
+      { id: 11, symbol: '♒', name: 'AQUÁRIO',     element: 'Ar',    color: '#38bdf8', rgb: '56, 189, 248' },
+      { id: 12, symbol: '♓', name: 'PEIXES',      element: 'Água',  color: '#818cf8', rgb: '129, 140, 248' }
     ];
+
+    const ROMAN_HOUSES = ['I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII'];
 
     function renderAstrologicalBackdrop(cx, cy) {
       const svgNS = 'http://www.w3.org/2000/svg';
       const starsGroup = document.getElementById('wheel-stars');
       const ticksGroup = document.getElementById('wheel-degree-ticks');
       const zodiacGroup = document.getElementById('wheel-zodiac-ring');
-      const sacredGroup = document.getElementById('wheel-sacred-geometry');
       const spokesGroup = document.getElementById('wheel-spokes');
 
       starsGroup.innerHTML = '';
       ticksGroup.innerHTML = '';
       zodiacGroup.innerHTML = '';
-      sacredGroup.innerHTML = '';
       spokesGroup.innerHTML = '';
 
-      // 1. Campo Estelar Determinístico + Constelações Sutis
-      const starCoords = [];
-      for (let s = 0; s < 125; s++) {
+      // 1. Campo Estelar Determinístico Limpo (sem linhas cortando o fundo)
+      for (let s = 0; s < 135; s++) {
         const angle = (s * 137.508) * (Math.PI / 180);
-        const dist = 152 + ((s * 83) % 368);
+        const dist = 155 + ((s * 89) % 325);
         const sx = cx + dist * Math.cos(angle);
         const sy = cy + dist * Math.sin(angle);
-        const r = (s % 7 === 0) ? 1.8 : (s % 3 === 0 ? 1.2 : 0.75);
-        const opacity = (s % 5 === 0) ? 0.85 : 0.4;
-
-        starCoords.push({ x: sx, y: sy });
+        const r = (s % 7 === 0) ? 1.85 : (s % 3 === 0 ? 1.2 : 0.75);
+        const opacity = (s % 5 === 0) ? 0.85 : 0.38;
 
         const star = document.createElementNS(svgNS, 'circle');
         star.setAttribute('cx', sx.toFixed(1));
@@ -1176,67 +1255,98 @@
 
         if (s % 19 === 0) {
           const cross = document.createElementNS(svgNS, 'path');
-          cross.setAttribute('d', `M ${sx - 4} ${sy} L ${sx + 4} ${sy} M ${sx} ${sy - 4} L ${sx} ${sy + 4}`);
+          cross.setAttribute('d', `M ${sx - 4.5} ${sy} L ${sx + 4.5} ${sy} M ${sx} ${sy - 4.5} L ${sx} ${sy + 4.5}`);
           cross.setAttribute('stroke', '#f5df99');
-          cross.setAttribute('stroke-width', '0.6');
-          cross.setAttribute('opacity', '0.65');
+          cross.setAttribute('stroke-width', '0.65');
+          cross.setAttribute('opacity', '0.7');
           starsGroup.appendChild(cross);
         }
       }
 
-      const constellationPairs = [[3, 14], [14, 25], [25, 36], [8, 19], [19, 30], [42, 53], [53, 64], [71, 82], [82, 93]];
-      constellationPairs.forEach(([a, b]) => {
-        if (starCoords[a] && starCoords[b]) {
-          const line = document.createElementNS(svgNS, 'line');
-          line.setAttribute('x1', starCoords[a].x.toFixed(1));
-          line.setAttribute('y1', starCoords[a].y.toFixed(1));
-          line.setAttribute('x2', starCoords[b].x.toFixed(1));
-          line.setAttribute('y2', starCoords[b].y.toFixed(1));
-          line.setAttribute('stroke', 'rgba(148, 163, 184, 0.16)');
-          line.setAttribute('stroke-width', '0.7');
-          starsGroup.appendChild(line);
-        }
-      });
-
-      // 2. Régua de Graus Astrológicos (a cada 5 graus)
-      for (let deg = 0; deg < 360; deg += 5) {
+      // 2. Régua de Graus Astrológicos (a cada 2.5 graus no anel externo)
+      for (let deg = 0; deg < 360; deg += 2.5) {
         const rad = (deg - 90) * (Math.PI / 180);
         const isMajor = deg % 30 === 0;
         const isTen = deg % 10 === 0;
-        const rOuter = 548;
-        const rInner = isMajor ? 490 : (isTen ? 539 : 543);
+        const rOuter = 545;
+        const rInner = isMajor ? 492 : (isTen ? 535 : 539);
 
         const tick = document.createElementNS(svgNS, 'line');
         tick.setAttribute('x1', (cx + rInner * Math.cos(rad)).toFixed(1));
         tick.setAttribute('y1', (cy + rInner * Math.sin(rad)).toFixed(1));
         tick.setAttribute('x2', (cx + rOuter * Math.cos(rad)).toFixed(1));
         tick.setAttribute('y2', (cy + rOuter * Math.sin(rad)).toFixed(1));
-        tick.setAttribute('stroke', isMajor ? 'rgba(212, 175, 55, 0.55)' : 'rgba(212, 175, 55, 0.22)');
-        tick.setAttribute('stroke-width', isMajor ? '1.3' : '0.7');
+        tick.setAttribute('stroke', isMajor ? 'rgba(212, 175, 55, 0.65)' : 'rgba(212, 175, 55, 0.24)');
+        tick.setAttribute('stroke-width', isMajor ? '1.4' : '0.65');
         ticksGroup.appendChild(tick);
       }
 
-      // 3. Anel Zodiacal com os 12 Signos alinhados às 12 Casas
+      // 3. Anel Zodiacal, Setores Sutis por Elemento, Cúspides e Numeração Romana
+      const cardinalTags = { 0: 'MC • I', 3: 'IV', 6: 'VII', 9: 'X' };
+
       for (let i = 0; i < 12; i++) {
         const sign = ZODIAC_SIGNS[i];
         const centerDeg = -90 + i * 30;
         const cuspDeg = centerDeg - 15;
+        const nextCuspDeg = centerDeg + 15;
         const cuspRad = cuspDeg * (Math.PI / 180);
+        const nextCuspRad = nextCuspDeg * (Math.PI / 180);
 
-        const spoke = document.createElementNS(svgNS, 'line');
-        spoke.setAttribute('x1', (cx + 142 * Math.cos(cuspRad)).toFixed(1));
-        spoke.setAttribute('y1', (cy + 142 * Math.sin(cuspRad)).toFixed(1));
-        spoke.setAttribute('x2', (cx + 490 * Math.cos(cuspRad)).toFixed(1));
-        spoke.setAttribute('y2', (cy + 490 * Math.sin(cuspRad)).toFixed(1));
+        // Setor sutil colorido no anel zodiacal (r=492 a r=534)
+        const rIn = 492;
+        const rOut = 534;
+        const x1 = cx + rIn * Math.cos(cuspRad);
+        const y1 = cy + rIn * Math.sin(cuspRad);
+        const x2 = cx + rOut * Math.cos(cuspRad);
+        const y2 = cy + rOut * Math.sin(cuspRad);
+        const x3 = cx + rOut * Math.cos(nextCuspRad);
+        const y3 = cy + rOut * Math.sin(nextCuspRad);
+        const x4 = cx + rIn * Math.cos(nextCuspRad);
+        const y4 = cy + rIn * Math.sin(nextCuspRad);
+
+        const sectorPath = document.createElementNS(svgNS, 'path');
+        sectorPath.setAttribute('d', `M ${x1.toFixed(1)} ${y1.toFixed(1)} L ${x2.toFixed(1)} ${y2.toFixed(1)} A ${rOut} ${rOut} 0 0 1 ${x3.toFixed(1)} ${y3.toFixed(1)} L ${x4.toFixed(1)} ${y4.toFixed(1)} A ${rIn} ${rIn} 0 0 0 ${x1.toFixed(1)} ${y1.toFixed(1)} Z`);
+        sectorPath.setAttribute('fill', `rgba(${sign.rgb}, 0.08)`);
+        zodiacGroup.appendChild(sectorPath);
+
+        // Divisória radial discreta apenas no anel interno (r=256 até r=286)
         const isCardinal = (i % 3 === 0);
-        spoke.setAttribute('stroke', isCardinal ? 'rgba(212, 175, 55, 0.38)' : 'rgba(255, 255, 255, 0.1)');
-        spoke.setAttribute('stroke-width', isCardinal ? '1.3' : '0.9');
-        if (!isCardinal) spoke.setAttribute('stroke-dasharray', '4 4');
-        spokesGroup.appendChild(spoke);
+        const innerSpoke = document.createElementNS(svgNS, 'line');
+        innerSpoke.setAttribute('x1', (cx + 256 * Math.cos(cuspRad)).toFixed(1));
+        innerSpoke.setAttribute('y1', (cy + 256 * Math.sin(cuspRad)).toFixed(1));
+        innerSpoke.setAttribute('x2', (cx + 286 * Math.cos(cuspRad)).toFixed(1));
+        innerSpoke.setAttribute('y2', (cy + 286 * Math.sin(cuspRad)).toFixed(1));
+        innerSpoke.setAttribute('stroke', isCardinal ? 'rgba(212, 175, 55, 0.55)' : 'rgba(212, 175, 55, 0.25)');
+        innerSpoke.setAttribute('stroke-width', isCardinal ? '1.3' : '0.9');
+        spokesGroup.appendChild(innerSpoke);
 
-        const textRad = centerDeg * (Math.PI / 180);
-        const tx = cx + 512 * Math.cos(textRad);
-        const ty = cy + 512 * Math.sin(textRad);
+        // Ponto dourado na interseção da cúspide com o anel interno
+        const dot = document.createElementNS(svgNS, 'circle');
+        dot.setAttribute('cx', (cx + 286 * Math.cos(cuspRad)).toFixed(1));
+        dot.setAttribute('cy', (cy + 286 * Math.sin(cuspRad)).toFixed(1));
+        dot.setAttribute('r', isCardinal ? '2.5' : '1.6');
+        dot.setAttribute('fill', isCardinal ? '#f5df99' : 'rgba(212, 175, 55, 0.45)');
+        spokesGroup.appendChild(dot);
+
+        // Numeração Romana das Casas no anel interno (r=271)
+        const centerRad = centerDeg * (Math.PI / 180);
+        const rx = cx + 271 * Math.cos(centerRad);
+        const ry = cy + 271 * Math.sin(centerRad);
+        const romanLabel = document.createElementNS(svgNS, 'text');
+        romanLabel.setAttribute('x', rx.toFixed(1));
+        romanLabel.setAttribute('y', ry.toFixed(1));
+        romanLabel.setAttribute('text-anchor', 'middle');
+        romanLabel.setAttribute('dominant-baseline', 'central');
+        romanLabel.setAttribute('fill', 'rgba(245, 223, 153, 0.78)');
+        romanLabel.setAttribute('font-size', '11');
+        romanLabel.setAttribute('font-family', 'Cinzel, serif');
+        romanLabel.setAttribute('font-weight', '700');
+        romanLabel.textContent = cardinalTags[i] || ROMAN_HOUSES[i];
+        spokesGroup.appendChild(romanLabel);
+
+        // Signo do Zodíaco no anel externo (r=513)
+        const tx = cx + 513 * Math.cos(centerRad);
+        const ty = cy + 513 * Math.sin(centerRad);
 
         let rot = centerDeg + 90;
         if (centerDeg > 15 && centerDeg < 165) {
@@ -1251,33 +1361,10 @@
         label.setAttribute('transform', `rotate(${rot.toFixed(1)} ${tx.toFixed(1)} ${ty.toFixed(1)})`);
         label.setAttribute('fill', sign.color);
         label.setAttribute('font-size', '11.5');
-        label.setAttribute('font-weight', '600');
-        label.setAttribute('letter-spacing', '1.5');
+        label.setAttribute('font-weight', '700');
+        label.setAttribute('letter-spacing', '1.6');
         label.textContent = `${sign.symbol} ${sign.name}`;
         zodiacGroup.appendChild(label);
-      }
-
-      // 4. Geometria Sagrada: 4 Trígonos Elementais
-      const elementColors = [
-        'rgba(251, 146, 60, 0.22)',
-        'rgba(52, 211, 153, 0.20)',
-        'rgba(56, 189, 248, 0.20)',
-        'rgba(129, 140, 248, 0.22)'
-      ];
-
-      for (let t = 0; t < 4; t++) {
-        const pts = [0, 4, 8].map(offset => {
-          const deg = -90 + (t + offset) * 30;
-          const rad = deg * (Math.PI / 180);
-          return `${(cx + 295 * Math.cos(rad)).toFixed(1)},${(cy + 295 * Math.sin(rad)).toFixed(1)}`;
-        }).join(' ');
-
-        const poly = document.createElementNS(svgNS, 'polygon');
-        poly.setAttribute('points', pts);
-        poly.setAttribute('fill', 'none');
-        poly.setAttribute('stroke', elementColors[t]);
-        poly.setAttribute('stroke-width', '1');
-        sacredGroup.appendChild(poly);
       }
     }
 
@@ -1296,12 +1383,12 @@
 
       const cx = 560;
       const cy = 560;
-      const radius = 384; // Raio ampliado para dar folga generosa entre os 12 quadrados
+      const radius = 384; // Alinhado perfeitamente com a órbita r=384 do SVG
 
       // Renderiza o mapa astrológico celestial completo no SVG
       renderAstrologicalBackdrop(cx, cy);
 
-      // Posiciona Casas 1 a 12 ao redor do círculo sem nenhuma sobreposição
+      // Posiciona Casas 1 a 12 ao redor do círculo com design integrado ao signo
       for (let i = 1; i <= 12; i++) {
         const cfg = HOUSES_CONFIG.find(h => h.id === i);
         const data = currentReading.casas.find(c => c.id === i);
@@ -1318,19 +1405,22 @@
         card.onclick = () => openQuickHouseModal(i);
         card.style.left = `${x}px`;
         card.style.top = `${y}px`;
+        card.style.borderColor = `rgba(${sign.rgb}, 0.42)`;
         card.className = `
-          wheel-house-card absolute -translate-x-1/2 -translate-y-1/2 w-[166px]
-          bg-[#090d1f]/95 hover:bg-midnight-900
-          border border-gold-500/35 hover:border-gold-400
-          rounded-xl p-2 shadow-[0_8px_24px_rgba(0,0,0,0.85)] cursor-pointer transition group
+          wheel-house-card absolute -translate-x-1/2 -translate-y-1/2 w-[168px]
+          bg-[#090d1f]/90 hover:bg-[#101736]
+          border rounded-xl p-2.5 shadow-[0_10px_28px_rgba(0,0,0,0.85)] cursor-pointer transition group
         `;
 
         card.innerHTML = `
-          <div class="flex items-center justify-between gap-1 border-b border-white/10 pb-1 mb-1">
-            <span class="text-[9.5px] font-bold text-gold-300 uppercase tracking-tight leading-tight">
-              ${cfg.id}. ${cfg.tema}
-            </span>
-            <span class="text-[10px] shrink-0" title="${sign.name} • ${cfg.trigono}">${style.icon}</span>
+          <div class="flex items-center justify-between gap-1 border-b border-white/10 pb-1 mb-1.5">
+            <div class="flex items-center gap-1 min-w-0">
+              <span class="text-[10px] font-bold px-1.5 py-0.2 rounded bg-white/5" style="color: ${sign.color}">${cfg.id}</span>
+              <span class="text-[9.5px] font-bold text-gold-200 uppercase tracking-tight leading-tight truncate">
+                ${cfg.tema}
+              </span>
+            </div>
+            <span class="text-[11px] shrink-0" style="color: ${sign.color}" title="${sign.name} • ${cfg.trigono}">${sign.symbol}</span>
           </div>
           <div class="space-y-0.5 text-[10.5px] leading-snug">
             <div class="wheel-card-line truncate ${data.arcanoMaior ? 'text-white font-semibold' : 'text-slate-500 italic'}">
@@ -1357,26 +1447,26 @@
       centerCard.style.left = `${cx}px`;
       centerCard.style.top = `${cy}px`;
       centerCard.className = `
-        wheel-house-card absolute -translate-x-1/2 -translate-y-1/2 w-[256px] h-[256px] rounded-full
-        bg-[#0b1026]
-        border-2 border-gold-400/80 hover:border-gold-300
-        shadow-[0_0_45px_rgba(212,175,55,0.3)] p-5 flex flex-col items-center justify-center text-center
+        wheel-house-card absolute -translate-x-1/2 -translate-y-1/2 w-[258px] h-[258px] rounded-full
+        bg-gradient-to-b from-[#13193b] via-[#0b1026] to-[#080b1c]
+        border-2 border-gold-400/85 hover:border-gold-300
+        shadow-[0_0_50px_rgba(212,175,55,0.35)] p-5 flex flex-col items-center justify-center text-center
         cursor-pointer transition
       `;
 
       centerCard.innerHTML = `
         <span class="text-[10px] font-bold uppercase tracking-widest text-gold-400 flex items-center gap-1">
-          ✦ Casa 0 • Síntese ✦
+          ☀ Casa 0 • Síntese ☽
         </span>
         <h3 class="font-serif text-sm font-bold text-white mt-0.5 mb-2">${cfg0.tema}</h3>
         <div class="w-full space-y-1 text-xs">
-          <div class="wheel-card-line truncate px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-gold-200 font-medium">
+          <div class="wheel-card-line truncate px-2.5 py-0.5 rounded-lg bg-white/5 border border-gold-500/20 text-gold-200 font-medium">
             ${data0.arcanoMaior || 'Arcano Maior: —'}
           </div>
           <div class="wheel-card-line truncate px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-slate-200">
             ${data0.arcanoMenor || 'Arcano Menor: —'}
           </div>
-          <div class="wheel-card-line truncate px-2.5 py-0.5 rounded-lg bg-white/5 border border-white/10 text-emerald-300 font-medium">
+          <div class="wheel-card-line truncate px-2.5 py-0.5 rounded-lg bg-white/5 border border-emerald-500/20 text-emerald-300 font-medium">
             ${data0.lenormand || 'Cigano: —'}
           </div>
         </div>
