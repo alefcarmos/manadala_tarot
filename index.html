@@ -806,8 +806,11 @@
     // 2. ESTADO DA APLICAÇÃO
     // =========================================================================
 
-    const STORAGE_KEY = 'mandalas_astrologicas_db_v1';
-    const ACTIVE_DRAFT_KEY = 'mandalas_astrologicas_active_v1';
+    const STORAGE_KEY_BASE = 'mandalas_astrologicas_db_v1';
+    const ACTIVE_DRAFT_KEY_BASE = 'mandalas_astrologicas_active_v1';
+    const STORAGE_SCOPE_KEY = 'mandalas_astrologicas_storage_scope_v1';
+    let STORAGE_KEY = STORAGE_KEY_BASE;
+    let ACTIVE_DRAFT_KEY = ACTIVE_DRAFT_KEY_BASE;
 
     let currentReading = createBlankReading();
     let currentView = 'table';
@@ -817,6 +820,21 @@
     let autoSaveTimer = null;
     let databaseSaveQueue = Promise.resolve();
     let databaseWarningShown = false;
+
+    function setDatabaseStorageScope(scope, persist = true) {
+      const normalizedScope = scope && scope !== 'legacy'
+        ? String(scope).replace(/[^a-zA-Z0-9_-]/g, '_')
+        : '';
+      STORAGE_KEY = normalizedScope
+        ? `${STORAGE_KEY_BASE}_${normalizedScope}`
+        : STORAGE_KEY_BASE;
+      ACTIVE_DRAFT_KEY = normalizedScope
+        ? `${ACTIVE_DRAFT_KEY_BASE}_${normalizedScope}`
+        : ACTIVE_DRAFT_KEY_BASE;
+      if (persist && scope) {
+        localStorage.setItem(STORAGE_SCOPE_KEY, scope);
+      }
+    }
 
     // =========================================================================
     // 3. FUNÇÕES AUXILIARES DE CRIAÇÃO, CÁLCULO E VALIDAÇÃO
@@ -1077,6 +1095,7 @@
         }
 
         const serverState = await response.json();
+        setDatabaseStorageScope(serverState.storageScope);
         const localReadings = getSavedReadings();
         const readingById = new Map();
         [...(serverState.readings || []), ...localReadings].forEach(reading => {
@@ -1117,12 +1136,14 @@
         renderHousesTable();
         if (currentView === 'wheel') renderWheel();
         await syncDatabaseState();
+        return true;
       } catch (error) {
         console.error('Não foi possível carregar o PostgreSQL:', error);
         if (!databaseWarningShown) {
           showToast('Não foi possível conectar ao PostgreSQL. Os dados locais foram mantidos.', 'warning');
           databaseWarningShown = true;
         }
+        return false;
       }
     }
 
@@ -3018,13 +3039,14 @@
       }
     });
 
-    window.addEventListener('DOMContentLoaded', () => {
-      restoreLastSession();
+    window.addEventListener('DOMContentLoaded', async () => {
+      setDatabaseStorageScope(localStorage.getItem(STORAGE_SCOPE_KEY), false);
+      lucide.createIcons();
+      const connected = await initializeDatabaseState();
+      if (!connected) restoreLastSession();
       syncFormInputs();
       updateSavedCountBadge();
       renderHousesTable();
-      lucide.createIcons();
-      initializeDatabaseState();
     });
   </script>
 </body>

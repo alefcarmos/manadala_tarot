@@ -5,6 +5,15 @@ const { Pool } = require('pg');
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+const databaseStorageScope = (() => {
+  if (!process.env.DATABASE_URL) return 'legacy';
+  const connectionUrl = new URL(process.env.DATABASE_URL);
+  if (['localhost', '127.0.0.1', '::1'].includes(connectionUrl.hostname)) {
+    return 'legacy';
+  }
+  const databaseName = connectionUrl.pathname.replace(/^\/+/, '');
+  return `${connectionUrl.hostname}_${databaseName}`.replace(/[^a-zA-Z0-9_-]/g, '_');
+})();
 const pool = process.env.DATABASE_URL
   ? new Pool({ connectionString: process.env.DATABASE_URL })
   : new Pool();
@@ -32,7 +41,8 @@ app.get('/api/state', async (_req, res, next) => {
 
     res.json({
       readings: readings.rows.map(row => row.payload),
-      activeDraft: draft.rows[0] ? draft.rows[0].payload : null
+      activeDraft: draft.rows[0] ? draft.rows[0].payload : null,
+      storageScope: databaseStorageScope
     });
   } catch (error) {
     next(error);
@@ -51,7 +61,9 @@ app.put('/api/state', async (req, res, next) => {
   if (readings.some(reading =>
     !reading || typeof reading !== 'object' || Array.isArray(reading) ||
     typeof reading.id !== 'string' || reading.id.length === 0 ||
-    reading.id.length > 200
+    reading.id.length > 200 ||
+    (reading.consulente !== undefined && reading.consulente !== null &&
+      typeof reading.consulente !== 'string')
   )) {
     return res.status(400).json({ error: 'Leitura inválida.' });
   }
@@ -63,13 +75,41 @@ app.put('/api/state', async (req, res, next) => {
     for (const reading of readings) {
       const updatedAt = Date.parse(reading.updatedAt || '');
       await client.query(
-        'INSERT INTO readings (id, payload, updated_at) VALUES ($1, $2::jsonb, $3)',
+        `INSERT INTO readings (
+           id, consulente, data, hora, periodo_valido,
+           comentarios_por_trigono, comentarios_por_filtro, payload, updated_at
+         )
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9)`,
         [
           reading.id,
+          reading.consulente || null,
+          reading.data || null,
+          reading.hora || null,
+          reading.periodoValido || null,
+          JSON.stringify(reading.comentariosPorTrigono || {}),
+          JSON.stringify(reading.comentariosPorFiltro || {}),
           JSON.stringify(reading),
           Number.isFinite(updatedAt) ? new Date(updatedAt) : new Date()
         ]
       );
+      for (const house of reading.casas || []) {
+        await client.query(
+          `INSERT INTO reading_houses (
+             reading_id, house_id, arcano_maior, arcano_menor,
+             lenormand, numero_cigano, notas
+           )
+           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+          [
+            reading.id,
+            house.id,
+            house.arcanoMaior || null,
+            house.arcanoMenor || null,
+            house.lenormand || null,
+            house.numeroCigano || null,
+            house.notas || null
+          ]
+        );
+      }
     }
 
     if (activeDraft) {
@@ -109,9 +149,78 @@ async function start() {
   await pool.query(`
     CREATE TABLE IF NOT EXISTS readings (
       id TEXT PRIMARY KEY,
+      consulente TEXT,
+      data TEXT,
+      hora TEXT,
+      periodo_valido TEXT,
+      comentarios_por_trigono JSONB NOT NULL DEFAULT '{}'::jsonb,
+      comentarios_por_filtro JSONB NOT NULL DEFAULT '{}'::jsonb,
       payload JSONB NOT NULL,
       updated_at TIMESTAMPTZ NOT NULL DEFAULT NOW()
     )
+  `);
+  await pool.query('ALTER TABLE readings ADD COLUMN IF NOT EXISTS consulente TEXT');
+  await pool.query('ALTER TABLE readings ADD COLUMN IF NOT EXISTS data TEXT');
+  await pool.query('ALTER TABLE readings ADD COLUMN IF NOT EXISTS hora TEXT');
+  await pool.query('ALTER TABLE readings ADD COLUMN IF NOT EXISTS periodo_valido TEXT');
+  await pool.query(`
+    ALTER TABLE readings
+      ADD COLUMN IF NOT EXISTS comentarios_por_trigono JSONB NOT NULL DEFAULT '{}'::jsonb,
+      ADD COLUMN IF NOT EXISTS comentarios_por_filtro JSONB NOT NULL DEFAULT '{}'::jsonb
+  `);
+  await pool.query(`
+    UPDATE readings
+    SET consulente = payload->>'consulente',
+        data = payload->>'data',
+        hora = payload->>'hora',
+        periodo_valido = payload->>'periodoValido',
+        comentarios_por_trigono = COALESCE(payload->'comentariosPorTrigono', '{}'::jsonb),
+        comentarios_por_filtro = COALESCE(payload->'comentariosPorFiltro', '{}'::jsonb)
+    WHERE consulente IS DISTINCT FROM payload->>'consulente'
+       OR data IS DISTINCT FROM payload->>'data'
+       OR hora IS DISTINCT FROM payload->>'hora'
+       OR periodo_valido IS DISTINCT FROM payload->>'periodoValido'
+       OR comentarios_por_trigono IS DISTINCT FROM COALESCE(payload->'comentariosPorTrigono', '{}'::jsonb)
+       OR comentarios_por_filtro IS DISTINCT FROM COALESCE(payload->'comentariosPorFiltro', '{}'::jsonb)
+  `);
+  await pool.query(`
+    CREATE TABLE IF NOT EXISTS reading_houses (
+      reading_id TEXT NOT NULL REFERENCES readings(id) ON DELETE CASCADE,
+      house_id INTEGER NOT NULL,
+      arcano_maior TEXT,
+      arcano_menor TEXT,
+      lenormand TEXT,
+      numero_cigano TEXT,
+      notas TEXT,
+      PRIMARY KEY (reading_id, house_id)
+    )
+  `);
+  await pool.query(`
+    INSERT INTO reading_houses (
+      reading_id, house_id, arcano_maior, arcano_menor,
+      lenormand, numero_cigano, notas
+    )
+    SELECT r.id,
+           (house->>'id')::integer,
+           house->>'arcanoMaior',
+           house->>'arcanoMenor',
+           house->>'lenormand',
+           house->>'numeroCigano',
+           house->>'notas'
+    FROM readings AS r
+    CROSS JOIN LATERAL jsonb_array_elements(
+      CASE
+        WHEN jsonb_typeof(r.payload->'casas') = 'array' THEN r.payload->'casas'
+        ELSE '[]'::jsonb
+      END
+    ) AS house
+    WHERE house->>'id' ~ '^-?[0-9]+$'
+    ON CONFLICT (reading_id, house_id) DO UPDATE
+    SET arcano_maior = EXCLUDED.arcano_maior,
+        arcano_menor = EXCLUDED.arcano_menor,
+        lenormand = EXCLUDED.lenormand,
+        numero_cigano = EXCLUDED.numero_cigano,
+        notas = EXCLUDED.notas
   `);
   await pool.query(`
     CREATE TABLE IF NOT EXISTS app_state (
