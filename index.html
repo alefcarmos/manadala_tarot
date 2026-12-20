@@ -392,6 +392,10 @@
           <i data-lucide="file-down" class="w-4 h-4 text-gold-400"></i>
           <span>Baixar PDF</span>
         </button>
+        <button id="btn-download-trigonos-pdf" onclick="downloadTrigonosPDF()" class="hidden px-3.5 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer" title="Baixar os trígonos e comentários em PDF">
+          <i data-lucide="file-down" class="w-4 h-4 text-gold-400"></i>
+          <span>Baixar PDF</span>
+        </button>
       </div>
 
       <!-- Filtro de Trígonos (Elementos) -->
@@ -1644,6 +1648,7 @@
 
       currentView = view;
       const btnDownloadTable = document.getElementById('btn-download-table-pdf');
+      const btnDownloadTrigonos = document.getElementById('btn-download-trigonos-pdf');
       const filters = document.getElementById('trigono-filters');
 
       Object.entries(buttons).forEach(([name, button]) => {
@@ -1656,6 +1661,7 @@
       });
 
       btnDownloadTable?.classList.toggle('hidden', view !== 'table');
+      btnDownloadTrigonos?.classList.toggle('hidden', view !== 'trigonos');
       filters.classList.toggle('hidden', view !== 'table');
 
       if (view === 'table') {
@@ -2073,6 +2079,132 @@
       } catch (err) {
         console.error('Erro ao gerar PDF da roda:', err);
         showToast('Não foi possível gerar o PDF da roda.', 'error');
+      }
+    }
+
+    async function downloadTrigonosPDF() {
+      if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Bibliotecas de exportação ainda carregando, tente novamente.', 'warning');
+        return;
+      }
+
+      renderTrigonoDetails();
+      showToast('Gerando PDF dos Trígonos...', 'info');
+
+      try {
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 12;
+        const cardTop = 44;
+        const cardBottom = pageHeight - 18;
+        const cards = Array.from(document.querySelectorAll('#view-trigonos > .grid > article'));
+        if (cards.length === 0) throw new Error('Nenhum cartão de trígono encontrado para exportar.');
+
+        for (let index = 0; index < cards.length; index++) {
+          if (index > 0) doc.addPage();
+
+          const card = cards[index];
+          const elementName = card.querySelector('h3')?.textContent.trim() || `Trígono ${index + 1}`;
+          const cloneWrapper = document.createElement('div');
+          cloneWrapper.style.position = 'fixed';
+          cloneWrapper.style.left = '-10000px';
+          cloneWrapper.style.top = '0';
+          cloneWrapper.style.width = '900px';
+          cloneWrapper.style.padding = '24px';
+          cloneWrapper.style.backgroundColor = '#070913';
+          cloneWrapper.style.zIndex = '-1';
+
+          const clone = card.cloneNode(true);
+          clone.style.width = '852px';
+          clone.style.maxWidth = '852px';
+          const sourceTextarea = card.querySelector('textarea');
+          const cloneTextarea = clone.querySelector('textarea');
+          if (sourceTextarea && cloneTextarea) {
+            cloneTextarea.value = sourceTextarea.value;
+            cloneTextarea.textContent = sourceTextarea.value;
+            cloneTextarea.style.height = 'auto';
+            cloneTextarea.style.overflow = 'hidden';
+          }
+          cloneWrapper.appendChild(clone);
+          document.body.appendChild(cloneWrapper);
+
+          try {
+            if (cloneTextarea) cloneTextarea.style.height = `${cloneTextarea.scrollHeight}px`;
+            const canvas = await html2canvas(clone, {
+              backgroundColor: '#070913',
+              scale: 1.5,
+              useCORS: true,
+              logging: false
+            });
+
+            doc.setFillColor(7, 9, 19);
+            doc.rect(0, 0, pageWidth, pageHeight, 'F');
+            doc.setFont('helvetica', 'bold');
+            doc.setFontSize(8);
+            doc.setTextColor(214, 174, 91);
+            doc.text('MANDALA ASTROLÓGICA  /  TAROT & BARALHO CIGANO', margin, 11);
+            doc.setFontSize(19);
+            doc.setTextColor(248, 246, 239);
+            doc.text(`Trígono de ${elementName}`, margin, 23);
+            doc.setFont('helvetica', 'normal');
+            doc.setFontSize(9);
+            doc.setTextColor(190, 194, 204);
+            const consulente = (currentReading.consulente || '').trim() || 'Não informado';
+            const data = currentReading.data || new Date().toLocaleDateString('pt-BR');
+            doc.text(`Consulente: ${consulente}`, margin, 31);
+            doc.text(`Data: ${data}`, pageWidth - margin, 31, { align: 'right' });
+            doc.setDrawColor(157, 119, 49);
+            doc.setLineWidth(0.5);
+            doc.line(margin, 36, pageWidth - margin, 36);
+
+            const maxWidth = pageWidth - margin * 2;
+            const maxHeight = cardBottom - cardTop;
+            const scale = Math.min(maxWidth / canvas.width, maxHeight / canvas.height);
+            const imageWidth = canvas.width * scale;
+            const imageHeight = canvas.height * scale;
+            const imageX = (pageWidth - imageWidth) / 2;
+            doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', imageX, cardTop, imageWidth, imageHeight);
+
+            doc.setDrawColor(71, 76, 91);
+            doc.setLineWidth(0.3);
+            doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+            doc.setFontSize(8);
+            doc.setTextColor(135, 141, 155);
+            doc.text('Leitura dos quatro trígonos', margin, pageHeight - 7);
+            doc.text(`${index + 1} / ${cards.length}`, pageWidth - margin, pageHeight - 7, { align: 'right' });
+          } finally {
+            cloneWrapper.remove();
+          }
+        }
+
+        const safeName = (currentReading.consulente || 'Mandala').trim()
+          .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
+          .replace(/\s+/g, '_') || 'Mandala';
+        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        const fileName = `Mandala_Trigonos_${safeName}_${dateTag}.pdf`;
+        const pdfUrl = URL.createObjectURL(doc.output('blob'));
+        const downloadLink = document.createElement('a');
+        downloadLink.href = pdfUrl;
+        downloadLink.download = fileName;
+        downloadLink.textContent = 'Baixar arquivo PDF';
+        downloadLink.className = 'underline font-bold ml-1 text-white cursor-pointer';
+        downloadLink.setAttribute('aria-label', `Baixar ${fileName}`);
+
+        const downloadNotice = document.createElement('div');
+        downloadNotice.className = 'pointer-events-auto px-4 py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/95 text-emerald-200 shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md';
+        downloadNotice.append('PDF pronto. Se não iniciar automaticamente, ');
+        downloadNotice.appendChild(downloadLink);
+        document.getElementById('toast-container')?.appendChild(downloadNotice);
+        downloadLink.click();
+        setTimeout(() => {
+          downloadNotice.remove();
+          URL.revokeObjectURL(pdfUrl);
+        }, 60000);
+      } catch (err) {
+        console.error('Erro ao gerar PDF dos trígonos:', err);
+        showToast('Não foi possível gerar o PDF dos trígonos.', 'error');
       }
     }
 
