@@ -228,13 +228,13 @@
     <section class="bg-midnight-900/90 border border-white/10 rounded-2xl p-4 sm:p-6 shadow-xl">
       <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-end">
         <!-- Nome do Consulente -->
-        <div class="md:col-span-5">
+        <div class="md:col-span-3">
           <label for="consulente-nome" class="block text-xs font-semibold uppercase tracking-wider text-gold-400/90 mb-1.5">
             Nome do Consulente
           </label>
           <div class="relative">
             <i data-lucide="user" class="w-4 h-4 text-slate-400 absolute left-3.5 top-1/2 -translate-y-1/2"></i>
-            <input type="text" id="consulente-nome" placeholder="Ex: Mayura, Fefito, Nicolly..."
+            <input type="text" id="consulente-nome" placeholder="Ex: Nome do consulente..."
               oninput="updateMeta('consulente', this.value)"
               class="w-full pl-10 pr-4 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400 transition" />
           </div>
@@ -258,6 +258,16 @@
           <input type="time" id="tiragem-hora"
             onchange="updateMeta('hora', this.value)"
             class="w-full px-3.5 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-gold-400 transition" />
+        </div>
+
+        <!-- Período Válido -->
+        <div class="md:col-span-2">
+          <label for="tiragem-periodo-valido" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
+            Período Válido
+          </label>
+          <input type="text" id="tiragem-periodo-valido" placeholder="Ex: 3 meses"
+            oninput="updateMeta('periodoValido', this.value)"
+            class="w-full px-3.5 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white placeholder-slate-500 focus:outline-none focus:border-gold-400 transition" />
         </div>
 
         <!-- Menu de Exportação e Importação -->
@@ -359,11 +369,11 @@
         <!-- Botão de Exemplos Pré-preenchidos -->
         <div class="flex items-center gap-2">
           <span class="text-slate-500 hidden sm:inline">Exemplos:</span>
-          <button onclick="loadExample('mayura')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer">
-            Mayura
+          <button onclick="loadExample('example1')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer">
+            Exemplo 1
           </button>
-          <button onclick="loadExample('fefito')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer">
-            Fefito
+          <button onclick="loadExample('example2')" class="px-2.5 py-1 rounded-lg bg-white/5 hover:bg-white/10 text-slate-300 transition cursor-pointer">
+            Exemplo 2
           </button>
         </div>
       </div>
@@ -819,6 +829,7 @@
         consulente: '',
         data: dateStr,
         hora: timeStr,
+        periodoValido: '',
         updatedAt: now.toISOString(),
         comentariosPorTrigono: { Fogo: '', Terra: '', Ar: '', Água: '' },
         comentariosPorFiltro: { EU_VOCE: '', ORIGEM_DIRECAO: '' },
@@ -1896,9 +1907,11 @@
       const nomeEl = document.getElementById('consulente-nome');
       const dataEl = document.getElementById('tiragem-data');
       const horaEl = document.getElementById('tiragem-hora');
+      const periodoValidoEl = document.getElementById('tiragem-periodo-valido');
       if (nomeEl) nomeEl.value = currentReading.consulente || '';
       if (dataEl) dataEl.value = currentReading.data || '';
       if (horaEl) horaEl.value = currentReading.hora || '';
+      if (periodoValidoEl) periodoValidoEl.value = currentReading.periodoValido || '';
       renderTrigonoDetails();
       renderFilterGroupDetails();
     }
@@ -1999,8 +2012,8 @@
 
     function loadExample(key) {
       const examples = {
-        mayura: {
-          consulente: 'Mayura',
+        example1: {
+          consulente: 'Consulente 1',
           data: '2026-12-05',
           hora: '12:30',
           rows: [
@@ -2019,8 +2032,8 @@
             [0, 'O Julgamento', '10 de Paus', '5 - A Árvore']
           ]
         },
-        fefito: {
-          consulente: 'Fefito',
+        example2: {
+          consulente: 'Consulente 2',
           data: '2026-12-05',
           hora: '13:00',
           rows: [
