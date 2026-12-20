@@ -1,0 +1,18 @@
+services:
+  - type: web
+    name: manadala-tarot
+    runtime: node
+    plan: free
+    region: ohio
+    buildCommand: npm install
+    startCommand: npm start
+    healthCheckPath: /healthz
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: DATABASE_URL
+        sync: false
+      - key: APP_USER
+        value: mandala
+      - key: APP_PASSWORD
+        generateValue: true

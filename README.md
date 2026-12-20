@@ -36,3 +36,17 @@ cigano, número e notas.
 Instale as dependências com `npm install`, configure `DATABASE_URL` para apontar
 ao PostgreSQL e execute `npm start`. A API de estado fica disponível em
 `/api/state` e a verificação de conexão em `/api/health`.
+
+## Hospedar no Render
+
+O arquivo `render.yaml` configura o serviço Node no plano Free, na região Ohio,
+com verificação de saúde e autenticação HTTP Basic. Para publicar:
+
+1. Envie o repositório ao GitHub e, no Render, crie um Blueprint conectado a
+   `alefcarmos/manadala_tarot`.
+2. Quando solicitado, informe `DATABASE_URL` usando a connection string do
+   Neon. Não a coloque no repositório.
+3. O Render gera `APP_PASSWORD` como segredo. O usuário para entrar é `mandala`;
+   consulte a senha gerada nas variáveis do serviço.
+4. Após o deploy, abra a URL pública do serviço. O navegador pedirá usuário e
+   senha. O plano Free pode suspender o serviço após inatividade.

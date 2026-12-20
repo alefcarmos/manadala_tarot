@@ -1,10 +1,16 @@
 const path = require('node:path');
+const { timingSafeEqual } = require('node:crypto');
 require('dotenv').config();
 const express = require('express');
 const { Pool } = require('pg');
 
 const app = express();
 const port = Number(process.env.PORT || 3000);
+const appUser = process.env.APP_USER || 'mandala';
+const appPassword = process.env.APP_PASSWORD;
+if (process.env.NODE_ENV === 'production' && !appPassword) {
+  throw new Error('APP_PASSWORD must be configured in production.');
+}
 const databaseStorageScope = (() => {
   if (!process.env.DATABASE_URL) return 'legacy';
   const connectionUrl = new URL(process.env.DATABASE_URL);
@@ -19,6 +25,41 @@ const pool = process.env.DATABASE_URL
   : new Pool();
 
 app.disable('x-powered-by');
+
+app.get('/healthz', async (_req, res, next) => {
+  try {
+    await pool.query('SELECT 1');
+    res.sendStatus(200);
+  } catch (error) {
+    next(error);
+  }
+});
+
+if (appPassword) {
+  app.use((req, res, next) => {
+    const authorization = req.get('authorization') || '';
+    const match = authorization.match(/^Basic\s+([A-Za-z0-9+/=]+)$/i);
+    if (match) {
+      const credentials = Buffer.from(match[1], 'base64').toString('utf8');
+      const separator = credentials.indexOf(':');
+      if (separator >= 0) {
+        const username = Buffer.from(credentials.slice(0, separator));
+        const password = Buffer.from(credentials.slice(separator + 1));
+        const expectedUsername = Buffer.from(appUser);
+        const expectedPassword = Buffer.from(appPassword);
+        const validUsername = username.length === expectedUsername.length &&
+          timingSafeEqual(username, expectedUsername);
+        const validPassword = password.length === expectedPassword.length &&
+          timingSafeEqual(password, expectedPassword);
+        if (validUsername && validPassword) return next();
+      }
+    }
+
+    res.set('WWW-Authenticate', 'Basic realm="Mandala", charset="UTF-8"');
+    res.status(401).send('Autenticação necessária.');
+  });
+}
+
 app.use(express.json({ limit: '10mb' }));
 
 app.get('/api/health', async (_req, res, next) => {
