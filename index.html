@@ -370,10 +370,10 @@
     </section>
 
     <!-- Seção 2: Controles de Visualização e Filtro por Trígonos -->
-    <section class="flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-3 no-print">
+    <section class="flex flex-col items-stretch gap-3 no-print">
       <!-- Alternador de Modo (Tabela Rápida vs Roda Astrológica) -->
       <div class="flex flex-wrap items-center gap-2 self-start">
-        <div class="inline-flex p-1 rounded-xl bg-midnight-900 border border-white/10">
+        <div class="inline-flex flex-wrap p-1 rounded-xl bg-midnight-900 border border-white/10">
           <button id="btn-view-table" onclick="switchView('table')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 bg-gold-500 text-midnight-950 shadow transition cursor-pointer">
             <i data-lucide="table-2" class="w-4 h-4"></i>
             <span>Preenchimento Rápido</span>
@@ -386,6 +386,14 @@
             <i data-lucide="layers-3" class="w-4 h-4"></i>
             <span>Trígonos</span>
           </button>
+          <button id="btn-view-eu-voce" onclick="switchView('eu-voce')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-300 hover:text-white transition cursor-pointer">
+            <i data-lucide="users-round" class="w-4 h-4"></i>
+            <span>Eu/Você</span>
+          </button>
+          <button id="btn-view-origem-direcao" onclick="switchView('origem-direcao')" class="px-3.5 py-2 rounded-lg text-xs sm:text-sm font-medium flex items-center gap-2 text-slate-300 hover:text-white transition cursor-pointer">
+            <i data-lucide="route" class="w-4 h-4"></i>
+            <span>De Onde/Para Onde</span>
+          </button>
         </div>
 
         <button id="btn-download-table-pdf" onclick="downloadTablePDF()" class="px-3.5 py-2 rounded-xl bg-gold-500/15 hover:bg-gold-500/25 border border-gold-400/40 text-gold-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer" title="Baixar a página de preenchimento em PDF">
@@ -396,12 +404,20 @@
           <i data-lucide="file-down" class="w-4 h-4 text-gold-400"></i>
           <span>Baixar PDF</span>
         </button>
+        <button id="btn-download-eu-voce-pdf" onclick="downloadFilterGroupPDF('EU_VOCE')" class="hidden px-3.5 py-2 rounded-xl bg-violet-500/15 hover:bg-violet-500/25 border border-violet-400/40 text-violet-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer" title="Baixar a leitura Eu/Você em PDF">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>Baixar PDF</span>
+        </button>
+        <button id="btn-download-origem-direcao-pdf" onclick="downloadFilterGroupPDF('ORIGEM_DIRECAO')" class="hidden px-3.5 py-2 rounded-xl bg-amber-500/15 hover:bg-amber-500/25 border border-amber-400/40 text-amber-200 text-xs sm:text-sm font-medium flex items-center gap-1.5 transition cursor-pointer" title="Baixar a leitura De Onde/Para Onde em PDF">
+          <i data-lucide="file-down" class="w-4 h-4"></i>
+          <span>Baixar PDF</span>
+        </button>
       </div>
 
       <!-- Filtro de Trígonos (Elementos) -->
       <div id="trigono-filters" class="flex flex-wrap items-center gap-1.5">
         <span class="text-xs text-slate-400 mr-1 flex items-center gap-1">
-          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Trígonos:
+          <i data-lucide="filter" class="w-3.5 h-3.5"></i> Filtro:
         </span>
         <button onclick="setTrigonoFilter('TODOS')" data-filter="TODOS" class="trigono-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-white/15 text-white border border-white/20 transition cursor-pointer">
           Todos (13)
@@ -417,6 +433,12 @@
         </button>
         <button onclick="setTrigonoFilter('Água')" data-filter="Água" class="trigono-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-midnight-900 text-indigo-300 border border-indigo-500/25 hover:border-indigo-500/50 transition cursor-pointer">
           💧 Água (4, 8, 12)
+        </button>
+        <button onclick="setTrigonoFilter('EU_VOCE')" data-filter="EU_VOCE" title="Casas 1 (Eu) e 7 (Você)" class="trigono-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-midnight-900 text-violet-300 border border-violet-500/25 hover:border-violet-500/50 transition cursor-pointer">
+          Eu/Você (1, 7)
+        </button>
+        <button onclick="setTrigonoFilter('ORIGEM_DIRECAO')" data-filter="ORIGEM_DIRECAO" title="Casas 4 (De Onde) e 10 (Para Onde)" class="trigono-btn px-3 py-1.5 rounded-xl text-xs font-medium bg-midnight-900 text-amber-300 border border-amber-500/25 hover:border-amber-500/50 transition cursor-pointer">
+          De Onde/Para Onde (4, 10)
         </button>
       </div>
     </section>
@@ -629,6 +651,32 @@
       </div>
     </section>
 
+    <section id="view-eu-voce" class="hidden space-y-4">
+      <div class="rounded-2xl border border-violet-500/25 bg-midnight-950/90 p-5 sm:p-6 text-center">
+        <span class="text-xs uppercase tracking-widest text-violet-300 font-semibold">Leitura de relacionamento</span>
+        <h2 class="font-serif text-2xl font-bold text-white mt-1">Eu/Você</h2>
+        <p class="text-sm text-slate-300 mt-2 max-w-3xl mx-auto">Observe a sua posição e identidade na Casa 1 em relação à outra pessoa e aos vínculos representados pela Casa 7.</p>
+      </div>
+      <div id="eu-voce-houses" class="grid gap-4 sm:grid-cols-2"></div>
+      <div class="rounded-2xl border border-violet-500/25 bg-midnight-950/90 p-5">
+        <label for="eu-voce-comment" class="block text-sm font-medium text-violet-200 mb-2">Comentário sobre Eu/Você</label>
+        <textarea id="eu-voce-comment" rows="4" oninput="updateFilterGroupComment('EU_VOCE', this.value)" placeholder="Escreva sua interpretação sobre Eu/Você..." class="w-full px-3 py-2 bg-midnight-950/90 border border-violet-500/20 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-violet-400 transition resize-y"></textarea>
+      </div>
+    </section>
+
+    <section id="view-origem-direcao" class="hidden space-y-4">
+      <div class="rounded-2xl border border-amber-500/25 bg-midnight-950/90 p-5 sm:p-6 text-center">
+        <span class="text-xs uppercase tracking-widest text-amber-300 font-semibold">Leitura de caminho</span>
+        <h2 class="font-serif text-2xl font-bold text-white mt-1">De Onde/Para Onde</h2>
+        <p class="text-sm text-slate-300 mt-2 max-w-3xl mx-auto">Relacione as raízes, o lar e o ponto de partida da Casa 4 com a direção, o reconhecimento e a realização da Casa 10.</p>
+      </div>
+      <div id="origem-direcao-houses" class="grid gap-4 sm:grid-cols-2"></div>
+      <div class="rounded-2xl border border-amber-500/25 bg-midnight-950/90 p-5">
+        <label for="origem-direcao-comment" class="block text-sm font-medium text-amber-200 mb-2">Comentário sobre De Onde/Para Onde</label>
+        <textarea id="origem-direcao-comment" rows="4" oninput="updateFilterGroupComment('ORIGEM_DIRECAO', this.value)" placeholder="Escreva sua interpretação sobre De Onde/Para Onde..." class="w-full px-3 py-2 bg-midnight-950/90 border border-amber-500/20 rounded-xl text-sm text-slate-200 placeholder-slate-500 focus:outline-none focus:border-amber-400 transition resize-y"></textarea>
+      </div>
+    </section>
+
   </main>
 
   <script>
@@ -752,7 +800,7 @@
     const ACTIVE_DRAFT_KEY = 'mandalas_astrologicas_active_v1';
 
     let currentReading = createBlankReading();
-    let currentView = 'table'; // 'table' | 'wheel' | 'trigonos'
+    let currentView = 'table';
     let activeTrigonoFilter = 'TODOS';
     let expandedNotes = {}; // { [houseId]: boolean }
     let ignoreDuplicates = false;
@@ -773,6 +821,7 @@
         hora: timeStr,
         updatedAt: now.toISOString(),
         comentariosPorTrigono: { Fogo: '', Terra: '', Ar: '', Água: '' },
+        comentariosPorFiltro: { EU_VOCE: '', ORIGEM_DIRECAO: '' },
         casas: HOUSES_CONFIG.map(h => ({
           id: h.id,
           arcanoMaior: '',
@@ -931,6 +980,7 @@
       if (!reading) return false;
       if ((reading.consulente || '').trim().length > 0) return true;
       if (Object.values(reading.comentariosPorTrigono || {}).some(comment => String(comment || '').trim())) return true;
+      if (Object.values(reading.comentariosPorFiltro || {}).some(comment => String(comment || '').trim())) return true;
       return (reading.casas || []).some(c =>
         (c.arcanoMaior || '').trim() !== '' ||
         (c.arcanoMenor || '').trim() !== '' ||
@@ -956,11 +1006,12 @@
         const hasName = (copy.consulente || '').trim().length > 0;
         const filledCards = copy.casas.filter(c => c.arcanoMaior || c.arcanoMenor || c.lenormand || c.notas).length;
         const hasTrigonoComments = Object.values(copy.comentariosPorTrigono || {}).some(comment => String(comment || '').trim());
+        const hasFilterComments = Object.values(copy.comentariosPorFiltro || {}).some(comment => String(comment || '').trim());
 
         if (idx >= 0) {
           list[idx] = copy;
           localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
-        } else if (forceLibrary || hasName || filledCards > 0 || hasTrigonoComments) {
+        } else if (forceLibrary || hasName || filledCards > 0 || hasTrigonoComments || hasFilterComments) {
           list.unshift(copy);
           localStorage.setItem(STORAGE_KEY, JSON.stringify(list));
         }
@@ -1144,6 +1195,8 @@
       const container = document.getElementById('houses-list');
       const filteredConfig = HOUSES_CONFIG.filter(h => {
         if (activeTrigonoFilter === 'TODOS') return true;
+        if (activeTrigonoFilter === 'EU_VOCE') return h.id === 1 || h.id === 7;
+        if (activeTrigonoFilter === 'ORIGEM_DIRECAO') return h.id === 4 || h.id === 10;
         return h.trigono === activeTrigonoFilter;
       });
 
@@ -1153,6 +1206,8 @@
         };
         const style = TRIGONO_STYLES[cfg.trigono] || TRIGONO_STYLES['Carta Oculta'];
         const isHouse0 = cfg.id === 0;
+        const isEuVoceHouse = cfg.id === 1 || cfg.id === 7;
+        const isOriginDirectionHouse = cfg.id === 4 || cfg.id === 10;
         const hasNotes = Boolean(data.notas && data.notas.trim().length > 0);
         const isNotesOpen = Boolean(expandedNotes[cfg.id]);
         const sum1To12 = calculateSum1To12();
@@ -1177,6 +1232,8 @@
                       <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-medium border ${style.badge}">
                         ${style.icon} ${cfg.trigono}
                       </span>
+                      ${isEuVoceHouse ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border border-violet-500/30 bg-violet-500/10 text-violet-300">Eu/Você</span>' : ''}
+                      ${isOriginDirectionHouse ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium border border-amber-500/30 bg-amber-500/10 text-amber-300">De Onde/Para Onde</span>' : ''}
                     </div>
                   </div>
                 </div>
@@ -1637,18 +1694,24 @@
       const buttons = {
         table: document.getElementById('btn-view-table'),
         wheel: document.getElementById('btn-view-wheel'),
-        trigonos: document.getElementById('btn-view-trigonos')
+        trigonos: document.getElementById('btn-view-trigonos'),
+        'eu-voce': document.getElementById('btn-view-eu-voce'),
+        'origem-direcao': document.getElementById('btn-view-origem-direcao')
       };
       const sections = {
         table: document.getElementById('view-table'),
         wheel: document.getElementById('view-wheel'),
-        trigonos: document.getElementById('view-trigonos')
+        trigonos: document.getElementById('view-trigonos'),
+        'eu-voce': document.getElementById('view-eu-voce'),
+        'origem-direcao': document.getElementById('view-origem-direcao')
       };
       if (!buttons[view]) return;
 
       currentView = view;
       const btnDownloadTable = document.getElementById('btn-download-table-pdf');
       const btnDownloadTrigonos = document.getElementById('btn-download-trigonos-pdf');
+      const btnDownloadEuVoce = document.getElementById('btn-download-eu-voce-pdf');
+      const btnDownloadOrigemDirecao = document.getElementById('btn-download-origem-direcao-pdf');
       const filters = document.getElementById('trigono-filters');
 
       Object.entries(buttons).forEach(([name, button]) => {
@@ -1662,6 +1725,8 @@
 
       btnDownloadTable?.classList.toggle('hidden', view !== 'table');
       btnDownloadTrigonos?.classList.toggle('hidden', view !== 'trigonos');
+      btnDownloadEuVoce?.classList.toggle('hidden', view !== 'eu-voce');
+      btnDownloadOrigemDirecao?.classList.toggle('hidden', view !== 'origem-direcao');
       filters.classList.toggle('hidden', view !== 'table');
 
       if (view === 'table') {
@@ -1670,8 +1735,69 @@
         renderWheel();
       } else if (view === 'trigonos') {
         renderTrigonoDetails();
+      } else if (view === 'eu-voce' || view === 'origem-direcao') {
+        renderFilterGroupDetails();
       }
       lucide.createIcons();
+    }
+
+    function renderFilterGroupDetails() {
+      const groups = [
+        { key: 'EU_VOCE', houseIds: [1, 7], containerId: 'eu-voce-houses', commentId: 'eu-voce-comment' },
+        { key: 'ORIGEM_DIRECAO', houseIds: [4, 10], containerId: 'origem-direcao-houses', commentId: 'origem-direcao-comment' }
+      ];
+
+      groups.forEach(group => {
+        const container = document.getElementById(group.containerId);
+        const commentInput = document.getElementById(group.commentId);
+        if (!container || !commentInput) return;
+
+        container.innerHTML = group.houseIds.map(houseId => {
+          const config = HOUSES_CONFIG.find(house => house.id === houseId);
+          if (!config) return '';
+          const data = currentReading.casas.find(house => house.id === houseId) || {};
+          const notes = (data.notas || '').trim();
+          return `
+            <article class="rounded-2xl border border-white/10 bg-midnight-950/90 p-5">
+              <div class="flex flex-wrap items-baseline gap-x-2 gap-y-1">
+                <strong class="rounded-md bg-white/10 px-2 py-1 text-sm text-white">${escapeHtml(config.casa)}</strong>
+                <span class="text-sm font-medium text-slate-300">${escapeHtml(config.tema)}</span>
+              </div>
+              <dl class="grid gap-3 mt-4 sm:grid-cols-3">
+                <div class="min-w-0 rounded-xl border border-white/5 bg-midnight-900/80 px-3 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wide text-slate-500">Arcano Maior</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-slate-100">${escapeHtml(data.arcanoMaior || '—')}</dd>
+                </div>
+                <div class="min-w-0 rounded-xl border border-white/5 bg-midnight-900/80 px-3 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wide text-slate-500">Arcano Menor</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-slate-100">${escapeHtml(data.arcanoMenor || '—')}</dd>
+                </div>
+                <div class="min-w-0 rounded-xl border border-white/5 bg-midnight-900/80 px-3 py-2.5">
+                  <dt class="text-[10px] uppercase tracking-wide text-slate-500">Le Normand</dt>
+                  <dd class="mt-1 break-words text-sm font-medium text-slate-100">${escapeHtml(data.lenormand || '—')}</dd>
+                </div>
+              </dl>
+              ${notes ? `<p class="mt-3 border-t border-white/10 pt-2 text-xs text-slate-300 whitespace-pre-wrap break-words"><strong class="text-slate-400">Notas da casa:</strong> ${escapeHtml(notes)}</p>` : ''}
+            </article>
+          `;
+        }).join('');
+
+        const comments = currentReading.comentariosPorFiltro || {};
+        commentInput.value = typeof comments[group.key] === 'string' ? comments[group.key] : '';
+      });
+    }
+
+    function updateFilterGroupComment(groupKey, value) {
+      if (!['EU_VOCE', 'ORIGEM_DIRECAO'].includes(groupKey)) {
+        console.error(`Filtro de interpretação inválido ao salvar comentário: ${groupKey}`);
+        return;
+      }
+
+      if (!currentReading.comentariosPorFiltro || typeof currentReading.comentariosPorFiltro !== 'object' || Array.isArray(currentReading.comentariosPorFiltro)) {
+        currentReading.comentariosPorFiltro = {};
+      }
+      currentReading.comentariosPorFiltro[groupKey] = value;
+      triggerAutoSave();
     }
 
     function renderTrigonoDetails() {
@@ -1767,6 +1893,7 @@
       if (dataEl) dataEl.value = currentReading.data || '';
       if (horaEl) horaEl.value = currentReading.hora || '';
       renderTrigonoDetails();
+      renderFilterGroupDetails();
     }
 
     function saveCurrentReading(notify = false) {
@@ -2082,6 +2209,141 @@
       }
     }
 
+    function offerPDFDownload(doc, fileName) {
+      const pdfUrl = URL.createObjectURL(doc.output('blob'));
+      const downloadLink = document.createElement('a');
+      downloadLink.href = pdfUrl;
+      downloadLink.download = fileName;
+      downloadLink.textContent = 'Baixar arquivo PDF';
+      downloadLink.className = 'underline font-bold ml-1 text-white cursor-pointer';
+      downloadLink.setAttribute('aria-label', `Baixar ${fileName}`);
+
+      const downloadNotice = document.createElement('div');
+      downloadNotice.className = 'pointer-events-auto px-4 py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/95 text-emerald-200 shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md';
+      downloadNotice.append('PDF pronto. Se não iniciar automaticamente, ');
+      downloadNotice.appendChild(downloadLink);
+      document.getElementById('toast-container')?.appendChild(downloadNotice);
+      downloadLink.click();
+      setTimeout(() => {
+        downloadNotice.remove();
+        URL.revokeObjectURL(pdfUrl);
+      }, 60000);
+    }
+
+    async function downloadFilterGroupPDF(groupKey) {
+      const groups = {
+        EU_VOCE: { sectionId: 'view-eu-voce', title: 'Eu/Você', fileTag: 'Eu_Voce', accent: [167, 139, 250] },
+        ORIGEM_DIRECAO: { sectionId: 'view-origem-direcao', title: 'De Onde/Para Onde', fileTag: 'De_Onde_Para_Onde', accent: [251, 191, 36] }
+      };
+      const group = groups[groupKey];
+      if (!group) {
+        console.error(`Filtro inválido para exportar PDF: ${groupKey}`);
+        showToast('Não foi possível identificar esta aba para exportação.', 'error');
+        return;
+      }
+      if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
+        showToast('Bibliotecas de exportação ainda carregando, tente novamente.', 'warning');
+        return;
+      }
+
+      renderFilterGroupDetails();
+      showToast(`Gerando PDF de ${group.title}...`, 'info');
+
+      let cloneWrapper = null;
+      try {
+        const source = document.getElementById(group.sectionId);
+        if (!source) throw new Error(`A aba ${group.title} não foi encontrada.`);
+
+        cloneWrapper = document.createElement('div');
+        cloneWrapper.style.position = 'fixed';
+        cloneWrapper.style.left = '-10000px';
+        cloneWrapper.style.top = '0';
+        cloneWrapper.style.width = '900px';
+        cloneWrapper.style.padding = '24px';
+        cloneWrapper.style.backgroundColor = '#070913';
+        cloneWrapper.style.zIndex = '-1';
+
+        const clone = source.cloneNode(true);
+        clone.classList.remove('hidden');
+        clone.style.width = '852px';
+        clone.style.maxWidth = '852px';
+        clone.querySelectorAll('.no-print').forEach(element => element.remove());
+        const sourceTextarea = source.querySelector('textarea');
+        const cloneTextarea = clone.querySelector('textarea');
+        if (sourceTextarea && cloneTextarea) {
+          cloneTextarea.value = sourceTextarea.value;
+          cloneTextarea.textContent = sourceTextarea.value;
+          cloneTextarea.style.height = 'auto';
+          cloneTextarea.style.overflow = 'hidden';
+        }
+        cloneWrapper.appendChild(clone);
+        document.body.appendChild(cloneWrapper);
+        if (cloneTextarea) cloneTextarea.style.height = `${cloneTextarea.scrollHeight}px`;
+
+        const canvas = await html2canvas(clone, {
+          backgroundColor: '#070913',
+          scale: 1.5,
+          useCORS: true,
+          logging: false
+        });
+        const { jsPDF } = window.jspdf;
+        const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+        const pageWidth = doc.internal.pageSize.getWidth();
+        const pageHeight = doc.internal.pageSize.getHeight();
+        const margin = 12;
+        const contentTop = 42;
+        const contentBottom = pageHeight - 18;
+
+        doc.setFillColor(7, 9, 19);
+        doc.rect(0, 0, pageWidth, pageHeight, 'F');
+        doc.setFont('helvetica', 'bold');
+        doc.setFontSize(8);
+        doc.setTextColor(214, 174, 91);
+        doc.text('MANDALA ASTROLÓGICA  /  TAROT & BARALHO CIGANO', margin, 11);
+        doc.setFontSize(19);
+        doc.setTextColor(248, 246, 239);
+        doc.text(group.title, margin, 23);
+        doc.setFont('helvetica', 'normal');
+        doc.setFontSize(9);
+        doc.setTextColor(190, 194, 204);
+        const consulente = (currentReading.consulente || '').trim() || 'Não informado';
+        const data = currentReading.data || new Date().toLocaleDateString('pt-BR');
+        doc.text(`Consulente: ${consulente}`, margin, 31);
+        doc.text(`Data: ${data}`, pageWidth - margin, 31, { align: 'right' });
+        doc.setDrawColor(...group.accent);
+        doc.setLineWidth(0.5);
+        doc.line(margin, 36, pageWidth - margin, 36);
+
+        const maxWidth = pageWidth - margin * 2;
+        const maxHeight = contentBottom - contentTop;
+        const scale = Math.min(maxWidth / canvas.width, maxHeight / canvas.height);
+        const imageWidth = canvas.width * scale;
+        const imageHeight = canvas.height * scale;
+        const imageX = (pageWidth - imageWidth) / 2;
+        const imageY = contentTop + (maxHeight - imageHeight) / 2;
+        doc.addImage(canvas.toDataURL('image/jpeg', 0.92), 'JPEG', imageX, imageY, imageWidth, imageHeight);
+
+        doc.setDrawColor(71, 76, 91);
+        doc.setLineWidth(0.3);
+        doc.line(margin, pageHeight - 12, pageWidth - margin, pageHeight - 12);
+        doc.setFontSize(8);
+        doc.setTextColor(135, 141, 155);
+        doc.text(`Leitura ${group.title}`, margin, pageHeight - 7);
+        doc.text('1 / 1', pageWidth - margin, pageHeight - 7, { align: 'right' });
+
+        const safeName = (currentReading.consulente || 'Mandala').trim()
+          .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
+          .replace(/\s+/g, '_') || 'Mandala';
+        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        offerPDFDownload(doc, `Mandala_${group.fileTag}_${safeName}_${dateTag}.pdf`);
+      } catch (err) {
+        console.error(`Erro ao gerar PDF de ${group.title}:`, err);
+        showToast(`Não foi possível gerar o PDF de ${group.title}.`, 'error');
+      } finally {
+        cloneWrapper?.remove();
+      }
+    }
+
     async function downloadTrigonosPDF() {
       if (typeof html2canvas === 'undefined' || !window.jspdf || !window.jspdf.jsPDF) {
         showToast('Bibliotecas de exportação ainda carregando, tente novamente.', 'warning');
@@ -2183,25 +2445,7 @@
           .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
           .replace(/\s+/g, '_') || 'Mandala';
         const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
-        const fileName = `Mandala_Trigonos_${safeName}_${dateTag}.pdf`;
-        const pdfUrl = URL.createObjectURL(doc.output('blob'));
-        const downloadLink = document.createElement('a');
-        downloadLink.href = pdfUrl;
-        downloadLink.download = fileName;
-        downloadLink.textContent = 'Baixar arquivo PDF';
-        downloadLink.className = 'underline font-bold ml-1 text-white cursor-pointer';
-        downloadLink.setAttribute('aria-label', `Baixar ${fileName}`);
-
-        const downloadNotice = document.createElement('div');
-        downloadNotice.className = 'pointer-events-auto px-4 py-2.5 rounded-xl border border-emerald-500/50 bg-emerald-950/95 text-emerald-200 shadow-xl text-xs sm:text-sm font-medium backdrop-blur-md';
-        downloadNotice.append('PDF pronto. Se não iniciar automaticamente, ');
-        downloadNotice.appendChild(downloadLink);
-        document.getElementById('toast-container')?.appendChild(downloadNotice);
-        downloadLink.click();
-        setTimeout(() => {
-          downloadNotice.remove();
-          URL.revokeObjectURL(pdfUrl);
-        }, 60000);
+        offerPDFDownload(doc, `Mandala_Trigonos_${safeName}_${dateTag}.pdf`);
       } catch (err) {
         console.error('Erro ao gerar PDF dos trígonos:', err);
         showToast('Não foi possível gerar o PDF dos trígonos.', 'error');
