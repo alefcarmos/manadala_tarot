@@ -251,8 +251,8 @@
           <label for="tiragem-data" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Data da Tiragem
           </label>
-          <input type="text" id="tiragem-data" inputmode="text" placeholder="dd/mm/aaaa"
-            pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" title="Use o formato dd/mm/aaaa"
+          <input type="text" id="tiragem-data" inputmode="numeric" placeholder="dd/mm/aaaa"
+            pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" title="Digite dd/mm/aaaa ou os 8 números da data"
             onchange="updateBrazilianDate(this)"
             class="w-full px-3.5 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-gold-400 transition" />
         </div>
@@ -262,8 +262,8 @@
           <label for="tiragem-hora" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Hora
           </label>
-          <input type="text" id="tiragem-hora" inputmode="text" placeholder="HH:mm"
-            pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Use o formato 24 horas, HH:mm"
+          <input type="text" id="tiragem-hora" inputmode="numeric" placeholder="HH:mm"
+            pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Digite HH:mm ou os 4 números da hora"
             onchange="updateBrazilianTime(this)"
             class="w-full px-3.5 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-gold-400 transition" />
         </div>
@@ -982,6 +982,9 @@
         updateMeta('data', '');
         return;
       }
+      if (/^\d{8}$/.test(input.value)) {
+        input.value = `${input.value.slice(0, 2)}/${input.value.slice(2, 4)}/${input.value.slice(4)}`;
+      }
       const normalized = dateToBrazilian(input.value);
       if (normalized === input.value && !/^\d{2}\/\d{2}\/\d{4}$/.test(input.value)) {
         input.setCustomValidity('Informe a data no formato dd/mm/aaaa.');
@@ -1004,6 +1007,9 @@
       if (!input.value) {
         updateMeta('hora', '');
         return;
+      }
+      if (/^\d{4}$/.test(input.value)) {
+        input.value = `${input.value.slice(0, 2)}:${input.value.slice(2)}`;
       }
       if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.value)) {
         input.setCustomValidity('Informe a hora no formato 24 horas, HH:mm.');
