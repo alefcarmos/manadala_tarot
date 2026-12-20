@@ -22,8 +22,10 @@ já salvas no navegador. O navegador também mantém uma cópia local para permi
 o uso se o banco estiver temporariamente indisponível. Ao conectar-se a um banco
 remoto, usa uma cópia separada e não mistura automaticamente os dados locais
 antigos.
-Ao salvar uma tiragem ou alterar seus dados, a aplicação atualiza automaticamente
-a cópia no PostgreSQL e usa uma fila para evitar conflitos entre sincronizações.
+As alterações feitas nos campos permanecem pendentes até clicar em `Salvar
+Tiragem`; então a aplicação atualiza a cópia no PostgreSQL e usa uma fila para
+evitar conflitos entre sincronizações. Se houver alterações pendentes ao sair
+da página, o navegador avisa antes de descartá-las.
 Os salvamentos atualizam as tiragens enviadas sem apagar registros omitidos por
 uma cópia desatualizada do navegador; a exclusão explícita remove somente a
 tiragem selecionada do banco conectado. Os botões `Salvas` e `Histórico`

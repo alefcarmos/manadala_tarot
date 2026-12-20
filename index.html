@@ -197,10 +197,10 @@
 
       <!-- Barra de Ações Rápidas -->
       <div class="flex flex-wrap items-center gap-2">
-        <!-- Indicador de Auto-Save em Tempo Real -->
+        <!-- Indicador de salvamento manual -->
         <div id="autosave-status" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-midnight-900/90 border border-emerald-500/30 text-[11px] sm:text-xs text-emerald-300 transition">
           <span id="autosave-dot" class="w-2 h-2 rounded-full bg-emerald-400"></span>
-          <span id="autosave-text">Salvo automaticamente</span>
+          <span id="autosave-text">Salvamento manual</span>
         </div>
 
         <button onclick="createNewReading()" class="px-3 py-2 rounded-xl bg-midnight-800 hover:bg-midnight-700 border border-white/10 text-xs sm:text-sm font-medium text-slate-200 flex items-center gap-1.5 transition cursor-pointer" title="Iniciar uma nova mandala em branco">
@@ -822,10 +822,10 @@
     let activeTrigonoFilter = 'TODOS';
     let expandedNotes = {}; // { [houseId]: boolean }
     let ignoreDuplicates = false;
-    let autoSaveTimer = null;
     let databaseSaveQueue = Promise.resolve();
     let databaseWarningShown = false;
     let databaseHistoryReadings = [];
+    let hasUnsavedChanges = false;
 
     function setDatabaseStorageScope(scope, persist = true) {
       const normalizedScope = scope && scope !== 'legacy'
@@ -1042,7 +1042,7 @@
     });
 
     // =========================================================================
-    // 5. ATUALIZAÇÃO DE DADOS DA LEITURA & AUTO-SAVE EM TEMPO REAL
+    // 5. ATUALIZAÇÃO DE DADOS DA LEITURA & SALVAMENTO MANUAL
     // =========================================================================
 
     function setAutoSaveIndicator(state, timeStr = '') {
@@ -1051,14 +1051,14 @@
       const text = document.getElementById('autosave-text');
       if (!box || !dot || !text) return;
 
-      if (state === 'saving') {
+      if (state === 'dirty') {
         box.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/15 border border-amber-400/40 text-[11px] sm:text-xs text-amber-200 transition';
-        dot.className = 'w-2 h-2 rounded-full bg-amber-400 animate-pulse';
-        text.textContent = 'Salvando...';
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        text.textContent = 'Alterações não salvas';
       } else {
         box.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-midnight-900/90 border border-emerald-500/30 text-[11px] sm:text-xs text-emerald-300 transition';
         dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
-        text.textContent = timeStr ? `Salvo às ${timeStr}` : 'Salvo automaticamente';
+        text.textContent = timeStr ? `Salvo às ${timeStr}` : 'Salvamento manual';
       }
     }
 
@@ -1104,9 +1104,11 @@
 
         updateSavedCountBadge();
         setAutoSaveIndicator('saved', timeStr);
-        return syncDatabaseState();
+        return syncDatabaseState().then(() => {
+          hasUnsavedChanges = false;
+        });
       } catch (err) {
-        console.error('Erro ao salvar automaticamente:', err);
+        console.error('Erro ao salvar tiragem:', err);
         return Promise.reject(err);
       }
     }
@@ -1203,11 +1205,8 @@
     }
 
     function triggerAutoSave() {
-      setAutoSaveIndicator('saving');
-      clearTimeout(autoSaveTimer);
-      autoSaveTimer = setTimeout(() => {
-        persistActiveAndLibrary(false);
-      }, 280);
+      hasUnsavedChanges = true;
+      setAutoSaveIndicator('dirty');
     }
 
     function updateMeta(field, value) {
@@ -2129,6 +2128,7 @@
 
     function openNewReading(notify = true) {
       currentReading = createBlankReading();
+      hasUnsavedChanges = false;
       expandedNotes = {};
       ignoreDuplicates = false;
       activeTrigonoFilter = 'TODOS';
@@ -3315,10 +3315,10 @@
       setAutoSaveIndicator('saved');
     }
 
-    // Garante salvamento imediato antes de fechar/atualizar a aba
-    window.addEventListener('beforeunload', () => {
-      if (hasAnyContent(currentReading)) {
-        persistActiveAndLibrary(false);
+    window.addEventListener('beforeunload', event => {
+      if (hasUnsavedChanges) {
+        event.preventDefault();
+        event.returnValue = '';
       }
     });
 
