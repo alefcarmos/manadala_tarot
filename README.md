@@ -20,6 +20,8 @@ containers. A aplicação cria as tabelas necessárias ao iniciar.
 As tiragens já salvas no navegador são migradas para o banco quando a aplicação
 se conecta pela primeira vez. O navegador também mantém uma cópia local para
 permitir o uso se o banco estiver temporariamente indisponível.
+Ao salvar uma tiragem ou alterar seus dados, a aplicação atualiza automaticamente
+a cópia no PostgreSQL e usa uma fila para evitar conflitos entre sincronizações.
 
 ## Executar a aplicação fora do Docker
 

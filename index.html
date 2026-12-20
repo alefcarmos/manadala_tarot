@@ -1031,9 +1031,10 @@
 
         updateSavedCountBadge();
         setAutoSaveIndicator('saved', timeStr);
-        syncDatabaseState();
+        return syncDatabaseState();
       } catch (err) {
         console.error('Erro ao salvar automaticamente:', err);
+        return Promise.reject(err);
       }
     }
 
@@ -1044,6 +1045,7 @@
       };
 
       databaseSaveQueue = databaseSaveQueue
+        .catch(() => undefined)
         .then(async () => {
           const response = await fetch('/api/state', {
             method: 'PUT',
@@ -1054,6 +1056,7 @@
             throw new Error(`Falha ao salvar no PostgreSQL (HTTP ${response.status}).`);
           }
           databaseWarningShown = false;
+          return true;
         })
         .catch(error => {
           console.error('Erro ao sincronizar com PostgreSQL:', error);
@@ -1061,6 +1064,7 @@
             showToast('PostgreSQL indisponível. Os dados continuam salvos neste navegador.', 'warning');
             databaseWarningShown = true;
           }
+          throw error;
         });
       return databaseSaveQueue;
     }
@@ -2004,11 +2008,17 @@
       renderFilterGroupDetails();
     }
 
-    function saveCurrentReading(notify = false) {
-      persistActiveAndLibrary(true);
-      if (notify) {
-        const nome = (currentReading.consulente || '').trim() || 'Sem nome';
-        showToast(`Tiragem "${nome}" salva com sucesso!`, 'success');
+    async function saveCurrentReading(notify = false) {
+      try {
+        await persistActiveAndLibrary(true);
+        if (notify) {
+          const nome = (currentReading.consulente || '').trim() || 'Sem nome';
+          showToast(`Tiragem "${nome}" salva no banco com sucesso!`, 'success');
+        }
+      } catch (error) {
+        if (notify) {
+          showToast('A tiragem foi salva no navegador, mas não pôde ser gravada no PostgreSQL.', 'error');
+        }
       }
     }
 
