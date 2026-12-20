@@ -70,6 +70,7 @@
           if (i === 0) ctx.moveTo(x, y);
           else ctx.lineTo(x, y);
         }
+
         ctx.closePath();
         ctx.fill();
 
@@ -250,8 +251,9 @@
           <label for="tiragem-data" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Data da Tiragem
           </label>
-          <input type="date" id="tiragem-data"
-            onchange="updateMeta('data', this.value)"
+          <input type="text" id="tiragem-data" inputmode="text" placeholder="dd/mm/aaaa"
+            pattern="[0-9]{2}/[0-9]{2}/[0-9]{4}" title="Use o formato dd/mm/aaaa"
+            onchange="updateBrazilianDate(this)"
             class="w-full px-3.5 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-gold-400 transition" />
         </div>
 
@@ -260,8 +262,9 @@
           <label for="tiragem-hora" class="block text-xs font-semibold uppercase tracking-wider text-slate-400 mb-1.5">
             Hora
           </label>
-          <input type="time" id="tiragem-hora"
-            onchange="updateMeta('hora', this.value)"
+          <input type="text" id="tiragem-hora" inputmode="text" placeholder="HH:mm"
+            pattern="([01][0-9]|2[0-3]):[0-5][0-9]" title="Use o formato 24 horas, HH:mm"
+            onchange="updateBrazilianTime(this)"
             class="w-full px-3.5 py-2.5 bg-midnight-950 border border-white/15 rounded-xl text-sm text-white focus:outline-none focus:border-gold-400 transition" />
         </div>
 
@@ -919,6 +922,97 @@
       };
     }
 
+    function isValidCalendarDate(year, month, day) {
+      const date = new Date(0);
+      date.setUTCFullYear(year, month - 1, day);
+      date.setUTCHours(0, 0, 0, 0);
+      return date.getUTCFullYear() === year &&
+        date.getUTCMonth() === month - 1 &&
+        date.getUTCDate() === day;
+    }
+
+    function dateToBrazilian(value) {
+      if (!value) return '';
+      const text = String(value);
+      let match = text.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+      if (match) {
+        const [, year, month, day] = match;
+        if (isValidCalendarDate(Number(year), Number(month), Number(day))) {
+          return `${day}/${month}/${year}`;
+        }
+        return text;
+      }
+
+      match = text.match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (match && isValidCalendarDate(Number(match[3]), Number(match[2]), Number(match[1]))) {
+        return text;
+      }
+      return text;
+    }
+
+    function dateToDatabase(value) {
+      if (!value) return '';
+      const match = String(value).match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+      if (!match || !isValidCalendarDate(Number(match[3]), Number(match[2]), Number(match[1]))) {
+        throw new Error('Data inválida. Use o formato dd/mm/aaaa.');
+      }
+      return `${match[3]}-${match[2]}-${match[1]}`;
+    }
+
+    function readingForApp(reading) {
+      return reading && typeof reading === 'object'
+        ? { ...reading, data: dateToBrazilian(reading.data) }
+        : reading;
+    }
+
+    function readingForDatabase(reading) {
+      return reading && typeof reading === 'object'
+        ? { ...reading, data: dateToDatabase(reading.data) }
+        : reading;
+    }
+
+    function dateFileTag(value) {
+      if (!value) return new Date().toISOString().slice(0, 10);
+      return dateToDatabase(value);
+    }
+
+    function updateBrazilianDate(input) {
+      input.setCustomValidity('');
+      if (!input.value) {
+        updateMeta('data', '');
+        return;
+      }
+      const normalized = dateToBrazilian(input.value);
+      if (normalized === input.value && !/^\d{2}\/\d{2}\/\d{4}$/.test(input.value)) {
+        input.setCustomValidity('Informe a data no formato dd/mm/aaaa.');
+        input.reportValidity();
+        return;
+      }
+      try {
+        dateToDatabase(normalized);
+      } catch {
+        input.setCustomValidity('Informe uma data válida no formato dd/mm/aaaa.');
+        input.reportValidity();
+        return;
+      }
+      input.value = normalized;
+      updateMeta('data', normalized);
+    }
+
+    function updateBrazilianTime(input) {
+      input.setCustomValidity('');
+      if (!input.value) {
+        updateMeta('hora', '');
+        return;
+      }
+      if (!/^([01]\d|2[0-3]):[0-5]\d$/.test(input.value)) {
+        input.setCustomValidity('Informe a hora no formato 24 horas, HH:mm.');
+        input.reportValidity();
+        return;
+      }
+      updateMeta('hora', input.value);
+    }
+
     function extractLenormandNumber(value) {
       if (!value) return '';
       const str = String(value).trim();
@@ -1115,8 +1209,8 @@
 
     function syncDatabaseState() {
       const state = {
-        readings: getSavedReadings(),
-        activeDraft: currentReading
+        readings: getSavedReadings().map(readingForDatabase),
+        activeDraft: readingForDatabase(currentReading)
       };
 
       databaseSaveQueue = databaseSaveQueue
@@ -1154,8 +1248,10 @@
         const serverState = await response.json();
         setDatabaseStorageScope(serverState.storageScope);
         const localReadings = getSavedReadings();
+        const serverDraft = readingForApp(serverState.activeDraft);
+        const serverReadings = (serverState.readings || []).map(readingForApp);
         const readingById = new Map();
-        [...(serverState.readings || []), ...localReadings].forEach(reading => {
+        [...serverReadings, ...localReadings].forEach(reading => {
           if (!reading || !reading.id) return;
           const existing = readingById.get(reading.id);
           if (!existing || Date.parse(reading.updatedAt || '') >= Date.parse(existing.updatedAt || '')) {
@@ -1169,12 +1265,11 @@
         let localDraft = null;
         if (rawLocalDraft) {
           try {
-            localDraft = JSON.parse(rawLocalDraft);
+            localDraft = readingForApp(JSON.parse(rawLocalDraft));
           } catch (error) {
             console.error('Rascunho local inválido; usando os dados do PostgreSQL.', error);
           }
         }
-        const serverDraft = serverState.activeDraft;
         const activeDraft = serverDraft && localDraft
           ? (Date.parse(localDraft.updatedAt || '') > Date.parse(serverDraft.updatedAt || '')
             ? localDraft
@@ -1691,9 +1786,7 @@
       const dateEl = document.getElementById('wheel-header-date');
       titleEl.textContent = `Consulente: ${currentReading.consulente || 'Não informado'}`;
       
-      const formattedDate = currentReading.data
-        ? currentReading.data.split('-').reverse().join('/')
-        : '';
+      const formattedDate = currentReading.data || '';
       dateEl.textContent = `${formattedDate} ${currentReading.hora ? '• ' + currentReading.hora : ''}`;
 
       const nodesContainer = document.getElementById('wheel-nodes');
@@ -2059,7 +2152,7 @@
       try {
         const raw = localStorage.getItem(STORAGE_KEY);
         const parsed = raw ? JSON.parse(raw) : [];
-        return Array.isArray(parsed) ? parsed : [];
+        return Array.isArray(parsed) ? parsed.map(readingForApp) : [];
       } catch (e) {
         return [];
       }
@@ -2070,13 +2163,37 @@
       if (badge) badge.textContent = String(getSavedReadings().length);
     }
 
+    function updateBrazilianDateAndTimeValidity() {
+      const dateInput = document.getElementById('tiragem-data');
+      const timeInput = document.getElementById('tiragem-hora');
+      if (dateInput) {
+        dateInput.setCustomValidity('');
+        try {
+          dateToDatabase(dateInput.value);
+        } catch (error) {
+          dateInput.setCustomValidity(error.message);
+        }
+        if (!dateInput.checkValidity()) {
+          dateInput.reportValidity();
+          return false;
+        }
+      }
+      if (timeInput && !timeInput.checkValidity()) {
+        timeInput.reportValidity();
+        return false;
+      }
+      return true;
+    }
+
     function syncFormInputs() {
       const nomeEl = document.getElementById('consulente-nome');
       const dataEl = document.getElementById('tiragem-data');
       const horaEl = document.getElementById('tiragem-hora');
       const periodoValidoEl = document.getElementById('tiragem-periodo-valido');
+      if (dataEl) dataEl.setCustomValidity('');
+      if (horaEl) horaEl.setCustomValidity('');
       if (nomeEl) nomeEl.value = currentReading.consulente || '';
-      if (dataEl) dataEl.value = currentReading.data || '';
+      if (dataEl) dataEl.value = dateToBrazilian(currentReading.data);
       if (horaEl) horaEl.value = currentReading.hora || '';
       if (periodoValidoEl) periodoValidoEl.value = currentReading.periodoValido || '';
       renderTrigonoDetails();
@@ -2084,6 +2201,7 @@
     }
 
     async function saveCurrentReading(notify = false) {
+      if (!updateBrazilianDateAndTimeValidity()) return;
       const nome = (currentReading.consulente || '').trim() || 'Sem nome';
       try {
         const databaseSave = persistActiveAndLibrary(true);
@@ -2250,8 +2368,9 @@
           throw new Error('O banco retornou uma lista de tiragens inválida.');
         }
 
+        const databaseReadings = state.readings.map(readingForApp);
         const readingById = new Map();
-        [...state.readings, ...getSavedReadings()].forEach(reading => {
+        [...databaseReadings, ...getSavedReadings()].forEach(reading => {
           if (!reading || !reading.id) return;
           const existing = readingById.get(reading.id);
           if (!existing || Date.parse(reading.updatedAt || '') >= Date.parse(existing.updatedAt || '')) {
@@ -2266,7 +2385,7 @@
         const itemsHtml = list.length === 0
           ? `<div class="text-center py-8 text-slate-400 text-sm">Nenhuma tiragem salva ainda. Preencha uma mandala e ela aparecerá aqui automaticamente.</div>`
           : list.map(item => {
-            const dateFmt = item.data ? item.data.split('-').reverse().join('/') : 'Sem data';
+            const dateFmt = item.data || 'Sem data';
             const filled = (item.casas || []).filter(c => c.arcanoMaior || c.arcanoMenor || c.lenormand).length;
             const isCurrent = item.id === currentReading.id;
             return `
@@ -2346,7 +2465,7 @@
         if (!Array.isArray(state.readings)) {
           throw new Error('O banco retornou uma lista de tiragens inválida.');
         }
-        databaseHistoryReadings = state.readings.filter(reading =>
+        databaseHistoryReadings = state.readings.map(readingForApp).filter(reading =>
           reading && typeof reading.id === 'string'
         );
 
@@ -2354,7 +2473,7 @@
           ? `<div class="text-center py-8 text-slate-400 text-sm">Nenhuma tiragem encontrada no banco de dados.</div>`
           : databaseHistoryReadings.map((item, index) => {
               const dateFmt = item.data
-                ? escapeHtml(String(item.data).split('-').reverse().join('/'))
+                ? escapeHtml(String(item.data))
                 : 'Sem data';
               const time = item.hora ? escapeHtml(String(item.hora)) : '';
               const filled = (Array.isArray(item.casas) ? item.casas : [])
@@ -2590,7 +2709,7 @@
         const canvas = await captureMandalaCanvas();
         const link = document.createElement('a');
         const safeName = (currentReading.consulente || 'Mandala').trim().replace(/\s+/g, '_');
-        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        const dateTag = dateFileTag(currentReading.data);
         link.download = `Roda_Mandala_${safeName}_${dateTag}.png`;
         link.href = canvas.toDataURL('image/png');
         link.click();
@@ -2625,7 +2744,7 @@
         doc.addImage(canvas.toDataURL('image/png'), 'PNG', imageX, imageY, imageWidth, imageHeight);
 
         const safeName = (currentReading.consulente || 'Mandala').trim().replace(/\s+/g, '_');
-        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        const dateTag = dateFileTag(currentReading.data);
         doc.save(`Roda_Mandala_${safeName}_${dateTag}.pdf`);
         showToast('PDF da Roda da Mandala baixado!', 'success');
       } catch (err) {
@@ -2759,7 +2878,7 @@
         const safeName = (currentReading.consulente || 'Mandala').trim()
           .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
           .replace(/\s+/g, '_') || 'Mandala';
-        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        const dateTag = dateFileTag(currentReading.data);
         offerPDFDownload(doc, `Mandala_${group.fileTag}_${safeName}_${dateTag}.pdf`);
       } catch (err) {
         console.error(`Erro ao gerar PDF de ${group.title}:`, err);
@@ -2869,7 +2988,7 @@
         const safeName = (currentReading.consulente || 'Mandala').trim()
           .replace(/[<>:"/\\|?*\u0000-\u001F]/g, '')
           .replace(/\s+/g, '_') || 'Mandala';
-        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        const dateTag = dateFileTag(currentReading.data);
         offerPDFDownload(doc, `Mandala_Trigonos_${safeName}_${dateTag}.pdf`);
       } catch (err) {
         console.error('Erro ao gerar PDF dos trígonos:', err);
@@ -2897,9 +3016,7 @@
         const margin = 12;
         const contentWidth = pageWidth - margin * 2;
 
-        const dateFmt = currentReading.data
-          ? currentReading.data.split('-').reverse().join('/')
-          : 'Sem data';
+        const dateFmt = currentReading.data || 'Sem data';
         const sum1To12 = calculateSum1To12();
 
         const drawPageBackground = () => {
@@ -3046,7 +3163,7 @@
         });
 
         const safeName = (currentReading.consulente || 'Mandala').trim().replace(/\s+/g, '_');
-        const dateTag = currentReading.data || new Date().toISOString().slice(0, 10);
+        const dateTag = dateFileTag(currentReading.data);
         doc.save(`Mandala_Preenchimento_${safeName}_${dateTag}.pdf`);
         showToast('PDF da página de preenchimento baixado!', 'success');
       } catch (err) {
@@ -3057,7 +3174,7 @@
 
     function copyReadingText() {
       const name = currentReading.consulente || 'Consulente';
-      const dateFmt = currentReading.data ? currentReading.data.split('-').reverse().join('/') : '';
+      const dateFmt = currentReading.data || '';
       const header = `✨ *MANDALA ASTROLÓGICA* ✨\n👤 *Consulente:* ${name}\n📅 *Data:* ${dateFmt} ${currentReading.hora ? `às ${currentReading.hora}` : ''}\n━━━━━━━━━━━━━━━━━━━━━━\n\n`;
 
       const lines = HOUSES_CONFIG.map(cfg => {
@@ -3131,7 +3248,7 @@
       const sheetName = (currentReading.consulente || 'Mandala').replace(/[\\/?*[\]:]/g, '').slice(0, 28) || 'Mandala';
       XLSX.utils.book_append_sheet(wb, ws, sheetName);
 
-      const fileName = `Mandala_${(currentReading.consulente || 'Tiragem').replace(/\s+/g, '_')}_${currentReading.data || 'hoje'}.xlsx`;
+      const fileName = `Mandala_${(currentReading.consulente || 'Tiragem').replace(/\s+/g, '_')}_${dateFileTag(currentReading.data)}.xlsx`;
       XLSX.writeFile(wb, fileName);
       showToast('Planilha .xlsx exportada com sucesso!', 'success');
     }
@@ -3245,7 +3362,7 @@
           existing.forEach(item => mergedMap.set(item.id, item));
           importedList.forEach(item => {
             if (item && item.id && Array.isArray(item.casas)) {
-              mergedMap.set(item.id, item);
+              mergedMap.set(item.id, readingForApp(item));
             }
           });
 
@@ -3253,7 +3370,7 @@
           localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedList));
 
           if (parsed.activeReading && Array.isArray(parsed.activeReading.casas)) {
-            currentReading = parsed.activeReading;
+            currentReading = readingForApp(parsed.activeReading);
           } else {
             currentReading = JSON.parse(JSON.stringify(mergedList[0]));
           }
@@ -3292,7 +3409,7 @@
         if (rawActive) {
           const parsedActive = JSON.parse(rawActive);
           if (parsedActive && Array.isArray(parsedActive.casas) && parsedActive.casas.length === 13) {
-            currentReading = parsedActive;
+            currentReading = readingForApp(parsedActive);
             const timeLabel = parsedActive.updatedAt
               ? new Date(parsedActive.updatedAt).toTimeString().slice(0, 5)
               : '';
