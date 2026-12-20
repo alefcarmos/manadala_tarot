@@ -1,0 +1,13 @@
+{
+  "name": "manadala-tarot",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Mandala Astrologica com persistencia em PostgreSQL",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "dependencies": {
+    "express": "^5.1.0",
+    "pg": "^8.16.3"
+  }
+}

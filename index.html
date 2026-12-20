@@ -815,6 +815,8 @@
     let expandedNotes = {}; // { [houseId]: boolean }
     let ignoreDuplicates = false;
     let autoSaveTimer = null;
+    let databaseSaveQueue = Promise.resolve();
+    let databaseWarningShown = false;
 
     // =========================================================================
     // 3. FUNÇÕES AUXILIARES DE CRIAÇÃO, CÁLCULO E VALIDAÇÃO
@@ -1005,8 +1007,8 @@
       try {
         const now = new Date();
         const timeStr = now.toTimeString().slice(0, 5);
+        currentReading.updatedAt = now.toISOString();
         const copy = JSON.parse(JSON.stringify(currentReading));
-        copy.updatedAt = now.toISOString();
 
         // 1. Sempre salva o rascunho ativo imediatamente
         localStorage.setItem(ACTIVE_DRAFT_KEY, JSON.stringify(copy));
@@ -1029,8 +1031,94 @@
 
         updateSavedCountBadge();
         setAutoSaveIndicator('saved', timeStr);
+        syncDatabaseState();
       } catch (err) {
         console.error('Erro ao salvar automaticamente:', err);
+      }
+    }
+
+    function syncDatabaseState() {
+      const state = {
+        readings: getSavedReadings(),
+        activeDraft: currentReading
+      };
+
+      databaseSaveQueue = databaseSaveQueue
+        .then(async () => {
+          const response = await fetch('/api/state', {
+            method: 'PUT',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify(state)
+          });
+          if (!response.ok) {
+            throw new Error(`Falha ao salvar no PostgreSQL (HTTP ${response.status}).`);
+          }
+          databaseWarningShown = false;
+        })
+        .catch(error => {
+          console.error('Erro ao sincronizar com PostgreSQL:', error);
+          if (!databaseWarningShown) {
+            showToast('PostgreSQL indisponível. Os dados continuam salvos neste navegador.', 'warning');
+            databaseWarningShown = true;
+          }
+        });
+      return databaseSaveQueue;
+    }
+
+    async function initializeDatabaseState() {
+      try {
+        const response = await fetch('/api/state');
+        if (!response.ok) {
+          throw new Error(`Falha ao carregar dados do PostgreSQL (HTTP ${response.status}).`);
+        }
+
+        const serverState = await response.json();
+        const localReadings = getSavedReadings();
+        const readingById = new Map();
+        [...(serverState.readings || []), ...localReadings].forEach(reading => {
+          if (!reading || !reading.id) return;
+          const existing = readingById.get(reading.id);
+          if (!existing || Date.parse(reading.updatedAt || '') >= Date.parse(existing.updatedAt || '')) {
+            readingById.set(reading.id, reading);
+          }
+        });
+
+        const mergedReadings = Array.from(readingById.values())
+          .sort((a, b) => Date.parse(b.updatedAt || '') - Date.parse(a.updatedAt || ''));
+        const rawLocalDraft = localStorage.getItem(ACTIVE_DRAFT_KEY);
+        let localDraft = null;
+        if (rawLocalDraft) {
+          try {
+            localDraft = JSON.parse(rawLocalDraft);
+          } catch (error) {
+            console.error('Rascunho local inválido; usando os dados do PostgreSQL.', error);
+          }
+        }
+        const serverDraft = serverState.activeDraft;
+        const activeDraft = serverDraft && localDraft
+          ? (Date.parse(localDraft.updatedAt || '') > Date.parse(serverDraft.updatedAt || '')
+            ? localDraft
+            : serverDraft)
+          : serverDraft || localDraft;
+
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(mergedReadings));
+        if (activeDraft && Array.isArray(activeDraft.casas)) {
+          currentReading = activeDraft;
+        } else if (mergedReadings.length > 0) {
+          currentReading = JSON.parse(JSON.stringify(mergedReadings[0]));
+        }
+        localStorage.setItem(ACTIVE_DRAFT_KEY, JSON.stringify(currentReading));
+        updateSavedCountBadge();
+        syncFormInputs();
+        renderHousesTable();
+        if (currentView === 'wheel') renderWheel();
+        await syncDatabaseState();
+      } catch (error) {
+        console.error('Não foi possível carregar o PostgreSQL:', error);
+        if (!databaseWarningShown) {
+          showToast('Não foi possível conectar ao PostgreSQL. Os dados locais foram mantidos.', 'warning');
+          databaseWarningShown = true;
+        }
       }
     }
 
@@ -1932,6 +2020,7 @@
       expandedNotes = {};
       ignoreDuplicates = false;
       localStorage.setItem(ACTIVE_DRAFT_KEY, JSON.stringify(currentReading));
+      syncDatabaseState();
       syncFormInputs();
       renderHousesTable();
       if (currentView === 'wheel') renderWheel();
@@ -1945,6 +2034,7 @@
       if (!found) return;
       currentReading = JSON.parse(JSON.stringify(found));
       localStorage.setItem(ACTIVE_DRAFT_KEY, JSON.stringify(currentReading));
+      syncDatabaseState();
       syncFormInputs();
       renderHousesTable();
       if (currentView === 'wheel') renderWheel();
@@ -1956,6 +2046,7 @@
       if (event) event.stopPropagation();
       const updated = getSavedReadings().filter(item => item.id !== id);
       localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
+      syncDatabaseState();
       updateSavedCountBadge();
       openSavedModal();
       showToast('Tiragem removida do histórico.', 'info');
@@ -2854,6 +2945,7 @@
           }
 
           localStorage.setItem(ACTIVE_DRAFT_KEY, JSON.stringify(currentReading));
+          syncDatabaseState();
           updateSavedCountBadge();
           syncFormInputs();
           renderHousesTable();
@@ -2922,6 +3014,7 @@
       updateSavedCountBadge();
       renderHousesTable();
       lucide.createIcons();
+      initializeDatabaseState();
     });
   </script>
 </body>

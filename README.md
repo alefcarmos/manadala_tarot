@@ -1,1 +1,28 @@
-# manadala_tarot
+# Mandala Astrológica
+
+Aplicação de página única com persistência das tiragens em PostgreSQL.
+
+## Executar com Docker
+
+1. Copie `.env.example` para `.env` e defina uma senha para o PostgreSQL.
+2. Na raiz do projeto, execute:
+
+   ```sh
+   docker compose up --build
+   ```
+
+3. Abra `http://localhost:3000`.
+
+O serviço `app` serve a interface e a API; o serviço `db` executa o PostgreSQL.
+Os dados ficam no volume Docker `postgres_data`, preservado ao parar os
+containers. A aplicação cria as tabelas necessárias ao iniciar.
+
+As tiragens já salvas no navegador são migradas para o banco quando a aplicação
+se conecta pela primeira vez. O navegador também mantém uma cópia local para
+permitir o uso se o banco estiver temporariamente indisponível.
+
+## Executar a aplicação fora do Docker
+
+Instale as dependências com `npm install`, configure `DATABASE_URL` para apontar
+ao PostgreSQL e execute `npm start`. A API de estado fica disponível em
+`/api/state` e a verificação de conexão em `/api/health`.
