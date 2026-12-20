@@ -4,7 +4,8 @@
   "private": true,
   "description": "Mandala Astrologica com persistencia em PostgreSQL",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "sync:local": "node sync-neon-to-local.js"
   },
   "dependencies": {
     "dotenv": "^18.0.10",

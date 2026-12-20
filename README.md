@@ -24,6 +24,10 @@ remoto, usa uma cópia separada e não mistura automaticamente os dados locais
 antigos.
 Ao salvar uma tiragem ou alterar seus dados, a aplicação atualiza automaticamente
 a cópia no PostgreSQL e usa uma fila para evitar conflitos entre sincronizações.
+Os salvamentos atualizam as tiragens enviadas sem apagar registros omitidos por
+uma cópia desatualizada do navegador; a exclusão explícita remove somente a
+tiragem selecionada do banco conectado. Os botões `Salvas` e `Histórico`
+atualizam a lista a partir das tiragens existentes no PostgreSQL ao serem abertos.
 O nome do consulente também é armazenado na coluna `readings.consulente`, além
 dos campos `data`, `hora`, `periodo_valido`, `comentarios_por_trigono` e
 `comentarios_por_filtro`. O conteúdo completo também permanece em
@@ -31,11 +35,31 @@ dos campos `data`, `hora`, `periodo_valido`, `comentarios_por_trigono` e
 na tabela `reading_houses`, com colunas próprias para os arcanos, baralho
 cigano, número e notas.
 
+## Sincronizar Neon para o PostgreSQL local
+
+O worker `sync:local` copia os dados do Neon para o PostgreSQL em loopback a
+cada 5 minutos (e faz uma sincronização ao iniciar). Configure `DATABASE_URL`
+para o Neon e `POSTGRES_DB`, `POSTGRES_USER`, `POSTGRES_PASSWORD` e
+`POSTGRES_PORT` para o banco local; então mantenha `npm run sync:local` em
+execução em um terminal separado. O computador e os dois bancos precisam estar
+ligados/acessíveis.
+
+A sincronização é unidirecional: o Neon atualiza registros com o mesmo ID e os
+que existirem somente no banco local são preservados. Exclusões não são
+propagadas em nenhuma direção. Se um registro for apagado localmente, mas ainda
+existir no Neon, ele será copiado novamente na próxima sincronização. Alterações
+feitas apenas no banco local não voltam para o Neon. O worker aceita somente um
+destino local (`localhost`/loopback).
+
 ## Executar a aplicação fora do Docker
 
-Instale as dependências com `npm install`, configure `DATABASE_URL` para apontar
-ao PostgreSQL e execute `npm start`. A API de estado fica disponível em
-`/api/state` e a verificação de conexão em `/api/health`.
+Instale as dependências com `npm install`, configure `POSTGRES_DB`,
+`POSTGRES_USER`, `POSTGRES_PASSWORD` e `POSTGRES_PORT` para o PostgreSQL local e
+execute `npm start`. Fora de produção, a aplicação usa somente esse banco local
+e ignora `DATABASE_URL`; portanto, as alterações feitas em `localhost` não
+escrevem nem apagam dados no Neon. Em produção, o Render usa `DATABASE_URL` do
+Neon. A API de estado fica disponível em `/api/state` e a verificação de conexão
+em `/api/health`.
 
 ## Hospedar no Render
 

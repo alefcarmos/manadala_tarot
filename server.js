@@ -8,21 +8,31 @@ const app = express();
 const port = Number(process.env.PORT || 3000);
 const appUser = process.env.APP_USER || 'mandala';
 const appPassword = process.env.APP_PASSWORD;
-if (process.env.NODE_ENV === 'production' && !appPassword) {
+const isProduction = process.env.NODE_ENV === 'production';
+if (isProduction && !appPassword) {
   throw new Error('APP_PASSWORD must be configured in production.');
 }
-const databaseStorageScope = (() => {
-  if (!process.env.DATABASE_URL) return 'legacy';
+if (isProduction && !process.env.DATABASE_URL) {
+  throw new Error('DATABASE_URL must be configured in production.');
+}
+const databaseStorageScope = isProduction ? (() => {
   const connectionUrl = new URL(process.env.DATABASE_URL);
   if (['localhost', '127.0.0.1', '::1'].includes(connectionUrl.hostname)) {
     return 'legacy';
   }
   const databaseName = connectionUrl.pathname.replace(/^\/+/, '');
   return `${connectionUrl.hostname}_${databaseName}`.replace(/[^a-zA-Z0-9_-]/g, '_');
-})();
-const pool = process.env.DATABASE_URL
+})() : 'local_postgres';
+const pool = isProduction
   ? new Pool({ connectionString: process.env.DATABASE_URL })
-  : new Pool();
+  : new Pool({
+      host: process.env.LOCAL_PGHOST || process.env.PGHOST || '127.0.0.1',
+      port: Number(process.env.LOCAL_PGPORT || process.env.PGPORT ||
+        process.env.POSTGRES_PORT || 5432),
+      database: process.env.POSTGRES_DB || process.env.PGDATABASE || 'mandala',
+      user: process.env.POSTGRES_USER || process.env.PGUSER || 'mandala',
+      password: process.env.POSTGRES_PASSWORD || process.env.PGPASSWORD
+    });
 
 app.disable('x-powered-by');
 
@@ -112,15 +122,34 @@ app.put('/api/state', async (req, res, next) => {
   const client = await pool.connect();
   try {
     await client.query('BEGIN');
-    await client.query('DELETE FROM readings');
     for (const reading of readings) {
       const updatedAt = Date.parse(reading.updatedAt || '');
+      const incomingUpdatedAt = Number.isFinite(updatedAt) ? new Date(updatedAt) : new Date();
+      const existing = await client.query(
+        'SELECT updated_at FROM readings WHERE id = $1',
+        [reading.id]
+      );
+      if (existing.rows.length > 0 &&
+          new Date(existing.rows[0].updated_at) > incomingUpdatedAt) {
+        continue;
+      }
       await client.query(
         `INSERT INTO readings (
            id, consulente, data, hora, periodo_valido,
            comentarios_por_trigono, comentarios_por_filtro, payload, updated_at
          )
-         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9)`,
+         VALUES ($1, $2, $3, $4, $5, $6::jsonb, $7::jsonb, $8::jsonb, $9)
+         ON CONFLICT (id) DO UPDATE
+         SET consulente = EXCLUDED.consulente,
+             data = EXCLUDED.data,
+             hora = EXCLUDED.hora,
+             periodo_valido = EXCLUDED.periodo_valido,
+             comentarios_por_trigono = EXCLUDED.comentarios_por_trigono,
+             comentarios_por_filtro = EXCLUDED.comentarios_por_filtro,
+             payload = EXCLUDED.payload,
+             updated_at = EXCLUDED.updated_at
+         WHERE readings.updated_at IS NULL
+            OR EXCLUDED.updated_at >= readings.updated_at`,
         [
           reading.id,
           reading.consulente || null,
@@ -133,13 +162,23 @@ app.put('/api/state', async (req, res, next) => {
           Number.isFinite(updatedAt) ? new Date(updatedAt) : new Date()
         ]
       );
+      await client.query(
+        'DELETE FROM reading_houses WHERE reading_id = $1',
+        [reading.id]
+      );
       for (const house of reading.casas || []) {
         await client.query(
           `INSERT INTO reading_houses (
              reading_id, house_id, arcano_maior, arcano_menor,
              lenormand, numero_cigano, notas
            )
-           VALUES ($1, $2, $3, $4, $5, $6, $7)`,
+           VALUES ($1, $2, $3, $4, $5, $6, $7)
+           ON CONFLICT (reading_id, house_id) DO UPDATE
+           SET arcano_maior = EXCLUDED.arcano_maior,
+               arcano_menor = EXCLUDED.arcano_menor,
+               lenormand = EXCLUDED.lenormand,
+               numero_cigano = EXCLUDED.numero_cigano,
+               notas = EXCLUDED.notas`,
           [
             reading.id,
             house.id,
@@ -160,8 +199,6 @@ app.put('/api/state', async (req, res, next) => {
          ON CONFLICT (key) DO UPDATE SET payload = EXCLUDED.payload, updated_at = NOW()`,
         [JSON.stringify(activeDraft)]
       );
-    } else {
-      await client.query("DELETE FROM app_state WHERE key = 'active_draft'");
     }
 
     await client.query('COMMIT');
@@ -174,7 +211,44 @@ app.put('/api/state', async (req, res, next) => {
   }
 });
 
-app.use(express.static(path.join(__dirname)));
+app.delete('/api/readings/:id', async (req, res, next) => {
+  const { id } = req.params;
+  if (!id || id.length > 200) {
+    return res.status(400).json({ error: 'Identificador de tiragem inválido.' });
+  }
+  try {
+    const result = await pool.query('DELETE FROM readings WHERE id = $1', [id]);
+    res.json({ status: result.rowCount > 0 ? 'deleted' : 'not_found' });
+  } catch (error) {
+    next(error);
+  }
+});
+
+app.use((req, res, next) => {
+  if (req.path === '/' || req.path.endsWith('.html')) {
+    res.set('Cache-Control', 'no-store');
+  }
+  next();
+});
+
+app.get(['/', '/index.html'], (_req, res) => {
+  res.set({
+    'Cache-Control': 'no-store, no-cache, must-revalidate, proxy-revalidate',
+    'Pragma': 'no-cache',
+    'Expires': '0'
+  });
+  res.sendFile(path.join(__dirname, 'index.html'));
+});
+
+app.use(express.static(path.join(__dirname), {
+  setHeaders(res, filePath) {
+    if (filePath.endsWith('.html')) {
+      res.set('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
+      res.set('Pragma', 'no-cache');
+      res.set('Expires', '0');
+    }
+  }
+}));
 
 app.use((error, _req, res, _next) => {
   console.error('API error:', error);
